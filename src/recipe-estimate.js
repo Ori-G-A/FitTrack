@@ -24,6 +24,11 @@ export const REFERENCE_FOODS = [
   ["Garbanzos (secos)", 364, 19, 61, 6], ["Quinoa (cruda)", 368, 14, 64, 6], ["Plátano maduro o verde", 122, 1.3, 32, 0.4],
   ["Mayonesa", 680, 1, 0.6, 75], ["Salsa de tomate", 101, 1, 27, 0.1], ["Coco rallado", 660, 6.9, 24, 64],
   ["Leche de coco", 230, 2.3, 6, 24, "ml"], ["Yuca", 160, 1.4, 38, 0.3], ["Gelatina sin sabor", 335, 86, 0, 0],
+  ["Salsa de soya", 53, 8.1, 4.9, 0.6, "ml"], ["Mostaza", 66, 4.4, 5.8, 4], ["Pan rallado (panko)", 395, 13, 72, 5],
+  ["Vino blanco", 82, 0.1, 2.6, 0, "ml"], ["Cerveza", 43, 0.5, 3.6, 0, "ml"], ["Mirin", 240, 0.2, 43, 0, "ml"],
+  ["Semillas de sésamo", 573, 18, 23, 50], ["Skyr", 63, 11, 4, 0.2], ["Proteína en polvo (whey)", 380, 78, 8, 5],
+  ["Sriracha", 93, 2, 19, 0.9], ["Jengibre fresco", 80, 1.8, 18, 0.8], ["Espárragos", 20, 2.2, 3.9, 0.1],
+  ["Leche en polvo", 496, 26, 38, 27],
 ].map(([name, kcal, protein, carbs, fat, unit = "g"]) => ({ name, kcal, protein, carbs, fat, unit, source: "tabla de referencia" }));
 
 const ALL_FOODS = [
@@ -66,14 +71,19 @@ const ALIASES = {
   "salsa de tomate": "Salsa de tomate", "coco rallado": "Coco rallado", "leche de coco": "Leche de coco", "yuca": "Yuca",
   "gelatina sin sabor": "Gelatina sin sabor", "tortilla de maiz": "Tortilla de maíz", "tortillas de maiz": "Tortilla de maíz",
   "tortilla de harina": "Tortilla de harina", "tortillas": "Tortilla de harina", "pan integral": "Pan integral", "pan": "Pan blanco",
-  "mani": "Cacahuetes / maní", "nueces": "Nueces", "almendras": "Almendras", "chia": "Semillas de chía", "linaza": "Semillas de lino / linaza",
+  "mani": "Cacahuetes / maní", "parmesano": "Queso parmesano", "crema": "Nata / crema de leche",
+  "crema para batir": "Nata / crema de leche", "crema de batir": "Nata / crema de leche", "salsa de soja": "Salsa de soya",
+  "tamari": "Salsa de soya", "panko": "Pan rallado (panko)", "pan rallado": "Pan rallado (panko)", "ajonjoli": "Semillas de sésamo",
+  "sesamo": "Semillas de sésamo", "jengibre": "Jengibre fresco", "proteina en polvo": "Proteína en polvo (whey)", "vino": "Vino blanco",
+  "cerveza negra": "Cerveza", "leche en polvo": "Leche en polvo", "nueces": "Nueces", "almendras": "Almendras", "chia": "Semillas de chía", "linaza": "Semillas de lino / linaza",
 };
 
 // Sin aporte que valga la pena contar: no deja una receta como "parcial".
 const FREE = ["sal", "pimienta", "agua", "hielo", "polvo de hornear", "bicarbonato", "levadura", "esencia", "vainilla",
   "canela", "comino", "oregano", "laurel", "paprika", "pimenton en polvo", "ajo en polvo", "cebolla en polvo", "especias",
   "tomillo", "romero", "cilantro", "perejil", "albahaca", "nuez moscada", "clavos", "jengibre en polvo", "curcuma", "color",
-  "colorante", "vinagre", "zumo de limon", "jugo de limon", "ralladura", "aceite en spray", "al gusto"];
+  "colorante", "vinagre", "zumo de limon", "jugo de limon", "ralladura", "aceite en spray", "al gusto", "cayena", "chile en polvo",
+  "hojuelas de aji", "aji en hojuelas"];
 
 // Peso aproximado de una unidad, por alimento.
 const UNIT_WEIGHT = {
@@ -86,18 +96,22 @@ const UNIT_WEIGHT = {
 };
 // Peso aproximado de una cucharada y de una taza (en g) para lo que no es agua.
 const SPOON_WEIGHT = { "Harina de trigo (todo uso)": 8, "Harina integral": 8, "Azúcar blanca": 12.5, "Azúcar morena": 12.5,
-  "Mantequilla": 14, "Cacao en polvo": 7.5, "Miel": 21, "Fécula de maíz (maicena)": 8, "Avena (seca)": 6, "Semillas de chía": 12 };
+  "Mantequilla": 14, "Cacao en polvo": 7.5, "Miel": 21, "Fécula de maíz (maicena)": 8, "Avena (seca)": 6, "Semillas de chía": 12, "Leche en polvo": 8 };
 const CUP_WEIGHT = { "Harina de trigo (todo uso)": 125, "Harina integral": 120, "Azúcar blanca": 200, "Azúcar morena": 200,
   "Avena (seca)": 90, "Arroz blanco (crudo)": 185, "Arroz integral (crudo)": 190, "Cacao en polvo": 85, "Harina de avena": 90,
   "Harina de almendra": 100, "Harina de maíz precocida (arepa)": 140, "Coco rallado": 80, "Queso mozzarella": 110, "Queso fresco": 120,
-  "Lentejas (secas)": 190, "Frijoles (secos)": 190, "Garbanzos (secos)": 200, "Quinoa (cruda)": 170, "Mantequilla": 225 };
+  "Lentejas (secas)": 190, "Frijoles (secos)": 190, "Garbanzos (secos)": 200, "Quinoa (cruda)": 170, "Mantequilla": 225,
+  "Queso parmesano": 100, "Pan rallado (panko)": 60, "Leche en polvo": 128 };
+// Contenido aproximado de una lata.
+const CAN_WEIGHT = { "Leche condensada": 395, "Leche de coco": 400, "Atún en lata (en agua)": 120 };
 
 const UNITS = [
   ["kg", ["kg", "kilo", "kilos", "kilogramo", "kilogramos"]], ["g", ["g", "gr", "grs", "gramo", "gramos"]],
   ["l", ["l", "lt", "litro", "litros"]], ["ml", ["ml", "mililitro", "mililitros", "cc"]],
   ["cda", ["cda", "cdas", "cucharada", "cucharadas"]], ["cdta", ["cdta", "cdtas", "cucharadita", "cucharaditas"]],
   ["taza", ["taza", "tazas"]], ["unidad", ["unidad", "unidades", "diente", "dientes", "lonja", "lonjas", "rebanada", "rebanadas", "tajada", "tajadas"]],
-  ["pizca", ["pizca", "pizcas"]],
+  ["pizca", ["pizca", "pizcas"]], ["lb", ["lb", "lbs", "libra", "libras"]], ["oz", ["oz", "onza", "onzas"]],
+  ["lata", ["lata", "latas"]],
 ];
 const UNIT_OF = new Map(UNITS.flatMap(([unit, words]) => words.map((word) => [word, unit])));
 
@@ -177,6 +191,9 @@ export function toBaseAmount(qty, unit, food) {
     case "cdta": return qty * (SPOON_WEIGHT[food.name] || 15) / 3;
     case "taza": return qty * (CUP_WEIGHT[food.name] || 240);
     case "pizca": return 0;
+    case "lb": return qty * 453.6;
+    case "oz": return qty * 28.35;
+    case "lata": return CAN_WEIGHT[food.name] ? qty * CAN_WEIGHT[food.name] : null;
     case "unidad": case "": return UNIT_WEIGHT[food.name] ? qty * UNIT_WEIGHT[food.name] : null;
     default: return null;
   }

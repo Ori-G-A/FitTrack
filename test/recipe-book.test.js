@@ -112,6 +112,16 @@ test('011 FR-008 macros estimados desde el texto, marcados como estimados',()=>{
  const m=recipeMacros({servings:2,items,ingredients});assert.equal(m.status,'parcial');assert.equal(m.missing,1);
 });
 
+test('011 FR-008 libras, onzas y latas se pasan a gramos; condimentos del recetario',()=>{
+ const grams=(line)=>estimateIngredients([line]).items.map(i=>[i.name,i.grams]);
+ assert.deepEqual(grams('1 lb (450 g) de camarones'),[['Camarón / gamba',453.6]]);
+ assert.deepEqual(grams('1 lata de leche condensada'),[['Leche condensada',395]]);
+ assert.deepEqual(grams('2 cucharadas de mostaza (estimado)'),[['Mostaza',30]]);
+ assert.deepEqual(grams('½ taza de parmesano rallado'),[['Queso parmesano',50]]);
+ assert.equal(estimateIngredients(['1 cucharadita de cayena']).ingredients[0].free,true);
+ assert.deepEqual(grams('½ taza de leche en polvo'),[['Leche en polvo',64]]);
+});
+
 test('011 FR-009 Nutricion solo ofrece recetas con macros y lee las viejas igual',()=>{
  const textOnly={id:'t',name:'Sopa',servings:4,items:[],ingredients:[{id:'a',text:'Agua'}]};
  const options=nutritionOptions('recetas',{foods:[],recipes:[legacy,textOnly],recent:[],mine:new Set(),query:''});
