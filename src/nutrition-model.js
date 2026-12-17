@@ -61,7 +61,8 @@ export function nutritionOptions(tab, { foods, recipes, recent, mine, query }) {
  return {
  buscar: CATALOG.filter((item) => matches(item.name)).slice(0, 60).map((item) => fromFood(item, mine.has(item.name.toLowerCase()))),
  mios: foods.filter((food) => matches(food.name)).map((food) => fromFood(food, true)),
- recetas: recipes.filter((recipe) => matches(recipe.name)).map(fromRecipe),
+ // Una receta sin ingredientes con macros (solo texto) no se puede registrar.
+ recetas: recipes.filter((recipe) => (recipe.items || []).length > 0 && matches(recipe.name)).map(fromRecipe),
  recientes: recent.filter((entry) => matches(entry.name)).map((entry) => fromEntry(entry, mine.has(entry.name.toLowerCase()))),
  }[tab];
 }
