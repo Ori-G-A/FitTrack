@@ -1,0 +1,11 @@
+{
+  "id": "PIN-011-002",
+  "file": "scripts/body-inputs-evidence.js",
+  "before": "03132e450082179f3b8b7fc870324ce57e11ee2626d2715820f0b73bd718462e",
+  "after": "74c98e953885b6b864103475cd30eaf98dfc02d5e6dc36d02f3828ebac5b6c6e",
+  "spec": "011-recetario",
+  "references": [
+    "FR-014"
+  ],
+  "unrelatedAssertionsChanged": false
+}

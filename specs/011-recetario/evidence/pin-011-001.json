@@ -1,0 +1,11 @@
+{
+  "id": "PIN-011-001",
+  "file": "scripts/body-inputs-pin-amendments.js",
+  "before": "f15436a84ed005f92a6e9056f6134f0ca6486ed2f3f741abc4cd211037c7dc8c",
+  "after": "702d495ea6ae47f14d40b0ee3cbbf7a2834fecfc4c4ba4edd5299c35b63b9f27",
+  "spec": "011-recetario",
+  "references": [
+    "FR-014"
+  ],
+  "unrelatedAssertionsChanged": false
+}
