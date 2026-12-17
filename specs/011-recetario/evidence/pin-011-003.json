@@ -1,0 +1,11 @@
+{
+  "id": "PIN-011-003",
+  "file": "test/body-inputs-architecture.test.js",
+  "before": "6beb9c9be343221870a85720faf86906d4c188f8685a0c596d06797e534285e8",
+  "after": "ade4a7922ca9a0e73f66c91f13b208a5717cce3665fbad5b1ef57fa4d9cce395",
+  "spec": "011-recetario",
+  "references": [
+    "FR-014"
+  ],
+  "unrelatedAssertionsChanged": false
+}

@@ -1,3 +1,4 @@
+import {recipeSourceView} from './recipe-pin-amendments.js';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -87,16 +88,18 @@ export function verifyBodyInputSourceTransition(current){
  const path=bodyInputDirectory+'source-transition.json';
  if(!existsSync(path)){assert.equal(current.sourceHash,bodyInputOriginalHash);return {mode:'original',sourceHash:current.sourceHash};}
  const transition=json(path),baseline=json(bodyInputDirectory+'baseline.json'),inventory=json(bodyInputDirectory+'original-inventory.json');
- assert.equal(transition.approvedPlan,baseline.approvedPlan);assert.equal(transition.before,bodyInputOriginalHash);assert.equal(baseline.sourceHash,bodyInputOriginalHash);assert.equal(transition.after,current.sourceHash);
+ assert.equal(transition.approvedPlan,baseline.approvedPlan);assert.equal(transition.before,bodyInputOriginalHash);assert.equal(baseline.sourceHash,bodyInputOriginalHash);const recipe=recipeSourceView(current.sourceHash);assert.equal(transition.after,recipe?recipe.before:current.sourceHash);
  const proof=validateBodyInputTargetedReceipt(json(bodyInputDirectory+'candidate-targeted.json'));assert.equal(proof.approvedPlan,transition.approvedPlan);assert.equal(proof.sourceHash,transition.after);assert.equal(proof.verificationHash,transition.verificationHash);
- const files=[...new Set(execFileSync('git',['ls-files','--cached','--others','--exclude-standard','src'],{encoding:'utf8'}).trim().split(/\r?\n/).filter(Boolean))].sort();
+ const allFiles=[...new Set(execFileSync('git',['ls-files','--cached','--others','--exclude-standard','src'],{encoding:'utf8'}).trim().split(/\r?\n/).filter(Boolean))].sort(),files=allFiles.filter(file=>!recipe?.added.has(file));
+ // 011 FR-014: los archivos del recetario se miden con su original de 010.
+ const viewed=file=>recipe?.originals.has(file)?digestFile(recipe.originals.get(file)):digestFile(file);
  const before=new Map(inventory.sourceInventory.map(p=>[p.file,p.sha256]));const changed=[],added=[];
- for(const file of files){if(!before.has(file))added.push(file);else if(digestFile(file)!==before.get(file))changed.push(file);}
+ for(const file of files){if(!before.has(file))added.push(file);else if(viewed(file)!==before.get(file))changed.push(file);}
  assert.deepEqual(changed,['src/BodyScreen.jsx','src/body-records.js']);assert.deepEqual(added,['src/body-inputs.js']);assert(inventory.sourceInventory.every(p=>files.includes(p.file)),'fuente original omitida');
  assert.deepEqual(transition.files.map(p=>p.file),[...changed,...added].sort());for(const p of transition.files){assert.equal(p.before,before.get(p.file)||null);assert.equal(p.after,digestFile(p.file));}
  // Reconstruir el original con los dos archivos archivados impide aceptar un
  // inventario reescrito para ocultar cambios de fuente ajenos a 010.
- const historical=createHash('sha256');for(const file of [...before.keys()].sort()){historical.update(file);historical.update(readFileSync(changed.includes(file)?originalFile(file):file));}assert.equal(historical.digest('hex'),bodyInputOriginalHash);
- const indexed=execFileSync('git',['ls-files','src'],{encoding:'utf8'}).trim().split(/\r?\n/).sort();assert.deepEqual(indexed,files,'El nuevo módulo debe estar indexado para sourceHash legado');
- return {mode:'010',before:transition.before,after:transition.after,modified:2,added:1};
+ const historical=createHash('sha256');for(const file of [...before.keys()].sort()){historical.update(file);historical.update(readFileSync(changed.includes(file)?originalFile(file):recipe?.originals.get(file)||file));}assert.equal(historical.digest('hex'),bodyInputOriginalHash);
+ const indexed=execFileSync('git',['ls-files','src'],{encoding:'utf8'}).trim().split(/\r?\n/).sort();assert.deepEqual(indexed,allFiles,'El nuevo módulo debe estar indexado para sourceHash legado');
+ return {mode:'010',before:transition.before,after:transition.after,modified:2,added:1,recipe:recipe?{before:recipe.before,after:recipe.after}:null};
 }

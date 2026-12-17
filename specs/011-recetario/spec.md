@@ -106,6 +106,10 @@ nutricionalmente.
   de US4 con su conteo y sus errores.
 - FR-013 [CHANGE] El editor deberá ofrecer la estimación de US3-AS3 solo cuando
   no haya ingredientes armados a mano.
+- FR-014 [CHANGE] Las verificaciones congeladas de 009 y 010 deberán aceptar la
+  transición de fuente de 011 solo si está registrada en
+  `specs/011-recetario/evidence/source-transition.json`, con los originales de 010
+  archivados, y deberán seguir rechazando cualquier otro cambio de `src/`.
 
 ## Exclusiones
 
@@ -117,14 +121,23 @@ nutricionalmente.
 
 - `test/recipe-book.test.js`: FR-001–FR-010 (módulos puros).
 - `test/recipe-library.test.js`: FR-011–FR-013 (montaje jsdom de Bibliotecas).
+- `test/recipe-pins.test.js`: FR-014 (registro de la transición y enmiendas).
 - Las pruebas existentes de recetas (`nutrition-recipes`, `nutrition-amount`,
   `nutrition-search`, `ui-regressions`, `browser-tests/nutrition.spec.js`) se
   conservan sin cambios.
 
-## Verificadores congelados (decisión pendiente)
+## Verificadores congelados (decisión del 17 de diciembre)
 
-Tres pruebas de 009/010 y los pasos `test:sdd:complete` de 009 y 010 exigen que
-`src/` sea exactamente el estado de 010. Cualquier cambio de producto los pone
-en rojo; no los he tocado. Integrar 011 requiere que la propietaria decida cómo
-registrar la transición de fuente de 011 (P3: cambiar una aserción fijada exige
-citar el FR).
+Tres pruebas de 009/010 y los pasos `test:sdd:complete` de 009 y 010 exigían que
+`src/` fuera exactamente el estado de 010. La propietaria decidió registrar la
+spec 011 en esas verificaciones sin relajarlas (FR-014):
+
+- `scripts/recipe-pin-amendments.js` archiva los originales de 010 de
+  `src/LibraryScreen.jsx` y `src/nutrition-model.js`, registra los cuatro archivos
+  del recetario y reconstruye el estado de 010 para comprobar que nada más cambió.
+- Tres archivos fijados reciben una enmienda canónica por anclas exactas, con su
+  firma anterior y posterior en `evidence/pin-011-00N.json`:
+  `scripts/body-inputs-pin-amendments.js`, `scripts/body-inputs-evidence.js` y
+  `test/body-inputs-architecture.test.js`. Ninguna otra aserción cambia.
+- Cada cambio posterior de fuente de 011 exige volver a ejecutar
+  `node scripts/recipe-pin-amendments.js` para registrarlo.
