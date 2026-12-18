@@ -66,15 +66,24 @@ export function setItemAmount(item, grams) {
 
 // Estado de los macros: completos cuando cada ingrediente de texto tiene su
 // ingrediente con macros, parciales si falta alguno, y ninguno si no hay.
+// 012 FR-005: el rinde es un dato de la receta. Si no esta guardado (o esta
+// vacio) se desconoce; lo que se guardo se respeta tal cual, aunque sea raro.
+export function hasYield(recipe) {
+  const value = recipe?.servings;
+  return value !== undefined && value !== null && value !== "" && Number.isFinite(Number(value));
+}
+
 export function recipeMacros(recipe) {
   const items = Array.isArray(recipe?.items) ? recipe.items : [];
-  const servings = finite(recipe?.servings) > 0 ? finite(recipe.servings) : 1;
+  const known = hasYield(recipe);
+  const servings = !known ? null : finite(recipe.servings) > 0 ? finite(recipe.servings) : 1;
   const total = items.reduce((sum, item) => {
     MACROS.forEach((key) => { sum[key] += finite(item[key]); });
     return sum;
   }, zero());
   MACROS.forEach((key) => { total[key] = round1(total[key]); });
-  const perServing = Object.fromEntries(MACROS.map((key) => [key, round1(total[key] / servings)]));
+  // 012 FR-006: sin rinde no hay valores por porcion, solo el total.
+  const perServing = known ? Object.fromEntries(MACROS.map((key) => [key, round1(total[key] / servings)])) : null;
   const texts = Array.isArray(recipe?.ingredients) ? recipe.ingredients : [];
   // Si ningun ingrediente de texto esta enlazado, los macros vienen de
   // ingredientes que armaste tu en la app y no se comparan con el texto.
@@ -130,6 +139,76 @@ export function rescaleRecipe(recipe, servings) {
         text: scaledIngredientText(ingredient, factor),
       }))
       : recipe.ingredients,
+  };
+}
+
+/* --------------------------- lista unica --------------------------- */
+
+const amountText = (value) => String(round1(finite(value))).replace(".", ",");
+
+// 012 FR-001: una sola lista. Cada ingrediente de texto lleva su ingrediente
+// con macros si esta enlazado; los ingredientes con macros que ningun texto
+// nombra (recetas armadas en la app) aparecen como su propia linea. Lee sin
+// cambiar la receta.
+export function recipeLines(recipe) {
+  const items = Array.isArray(recipe?.items) ? recipe.items : [];
+  const texts = Array.isArray(recipe?.ingredients) ? recipe.ingredients : [];
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const linked = new Set();
+  const lines = texts.map((ingredient) => {
+    const { itemId, ...rest } = ingredient;
+    const item = itemId && byId.has(itemId) && !linked.has(itemId) ? byId.get(itemId) : null;
+    if (item) linked.add(item.id);
+    return { ...rest, item };
+  });
+  items.filter((item) => !linked.has(item.id)).forEach((item) => {
+    lines.push({
+      id: `l-${item.id}`, text: `${item.name}: ${amountText(item.grams)} ${item.unit || "g"}`,
+      qty: finite(item.grams), unit: item.unit || "g", name: item.name, item,
+    });
+  });
+  return lines;
+}
+
+// 012 FR-002: guardar la lista escribe los ingredientes (todas las lineas) y
+// los ingredientes con macros (solo las lineas que los tienen), enlazados uno a
+// uno. Nutricion sigue leyendo `items`.
+export function linesToRecipe(lines) {
+  const ingredients = [];
+  const items = [];
+  const seen = new Set();
+  (lines || []).forEach((line) => {
+    const { item, itemId, ...rest } = line;
+    if (item && !seen.has(item.id)) {
+      seen.add(item.id);
+      items.push(item);
+      ingredients.push({ ...rest, itemId: item.id });
+    } else {
+      ingredients.push(rest);
+    }
+  });
+  return { ingredients, items };
+}
+
+// 012 FR-004: cambiar la cantidad de una linea cambia el texto y los macros a
+// la vez, por el mismo factor. Sin cantidad en el texto ("queso al gusto"),
+// solo cambian los gramos del ingrediente con macros.
+export function setLineAmount(line, qty) {
+  const next = Math.max(0, finite(qty));
+  const current = line.qty == null ? null : finite(line.qty);
+  if (current == null) {
+    return line.item ? { ...line, item: setItemAmount(line.item, next) } : line;
+  }
+  if (current <= 0) {
+    const text = scaledIngredientText({ ...line, qty: 1 }, next);
+    return { ...line, qty: next, text, item: line.item && line.item.unit === line.unit ? setItemAmount(line.item, next) : line.item };
+  }
+  const factor = next / current;
+  return {
+    ...line,
+    qty: Math.round(next * 100) / 100,
+    text: scaledIngredientText(line, factor),
+    item: line.item ? setItemAmount(line.item, finite(line.item.grams) * factor) : line.item,
   };
 }
 
@@ -206,13 +285,14 @@ export function validateRecipeBook(value) {
     if (!recipe || typeof recipe !== "object") throw new Error(`La receta ${index + 1} no es valida`);
     const name = text(recipe.name, 160);
     if (!name) throw new Error(`La receta ${index + 1} no tiene nombre`);
-    const servings = recipe.servings == null ? 1 : Number(recipe.servings);
-    if (!Number.isFinite(servings) || servings <= 0) throw new Error(`«${name}»: porciones no validas`);
+    // 012 FR-010: sin rinde la receta queda con el rinde desconocido.
+    const servings = recipe.servings == null || recipe.servings === "" ? undefined : Number(recipe.servings);
+    if (servings !== undefined && (!Number.isFinite(servings) || servings <= 0)) throw new Error(`«${name}»: porciones no validas`);
     const tab = TAB_NAMES.includes(recipe.tab) ? recipe.tab : undefined;
     const group = tab && groupsOf(tab).includes(recipe.group) ? recipe.group : undefined;
     const clean = {
       name,
-      servings,
+      ...(servings === undefined ? {} : { servings }),
       items: Array.isArray(recipe.items) ? recipe.items.slice(0, 200).map(cleanItem) : [],
       ingredients: Array.isArray(recipe.ingredients) ? recipe.ingredients.slice(0, 200).map(cleanIngredient) : [],
       steps: list(recipe.steps, 1200, 80),
@@ -222,6 +302,9 @@ export function validateRecipeBook(value) {
     if (PLAN_LABELS.includes(recipe.plan)) clean.plan = recipe.plan;
     if (recipe.mine === true) clean.mine = true;
     ["cook", "source", "pending", "notes"].forEach((key) => { const value = text(recipe[key], 1500); if (value) clean[key] = value; });
+    // 012 FR-010: nombres de recetas tuyas que esta receta reemplaza.
+    const replaces = list(recipe.replaces, 160, 50);
+    if (replaces.length) clean.replaces = replaces;
     return clean;
   });
 }
@@ -261,7 +344,7 @@ export function mergeRecipeBook(current, incoming, uid) {
     }
     if ((existing.items || []).length === 0 && recipe.items.length > 0) {
       patch.items = recipe.items;
-      patch.servings = recipe.servings;
+      if (recipe.servings !== undefined) patch.servings = recipe.servings;
       if (patch.ingredients === undefined && !hasText(existing)) patch.ingredients = recipe.ingredients;
     }
     if (Object.keys(patch).length === 0) { skipped += 1; return; }

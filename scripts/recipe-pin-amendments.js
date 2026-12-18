@@ -14,7 +14,9 @@ export const recipeReferences=['FR-014'];
 export const recipeBaseCommit='e427682';
 export const recipeBaseSourceHash='d98481bc21caa1ade1675c38fef36c33f0a74ff2ab7a1db94d301a4d3388a38e';
 export const recipeSourceChanged=['src/LibraryScreen.jsx','src/nutrition-model.js'];
-export const recipeSourceAdded=['src/recipe-book.js','src/recipe-estimate.js'];
+// 012 FR-015: la entrada de recetas (src/recipe-intake.js) se registra con el
+// mismo mecanismo de 011, sin abrir ningún otro archivo de src/.
+export const recipeSourceAdded=['src/recipe-book.js','src/recipe-estimate.js','src/recipe-intake.js'];
 export const recipePinTargets=[
  ['PIN-011-001','scripts/body-inputs-pin-amendments.js','f15436a84ed005f92a6e9056f6134f0ca6486ed2f3f741abc4cd211037c7dc8c'],
  ['PIN-011-002','scripts/body-inputs-evidence.js','03132e450082179f3b8b7fc870324ce57e11ee2626d2715820f0b73bd718462e'],

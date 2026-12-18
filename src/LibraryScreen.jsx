@@ -5,8 +5,9 @@ import { EXERCISE_PRESETS, MUSCLES } from "./training-config.js";
 import { scaleFood } from "./nutrition-numbers.js";
 import { uid } from "./id-utils.js";
 import { recipeTotals } from "./nutrition-model.js";
-import { estimateIngredients } from "./recipe-estimate.js";
-import { TAB_NAMES, PLAN_LABELS, MACRO_STATUS_LABEL, groupsOf, recipeMacros, rescaleRecipe, setItemAmount, filterRecipes, tabCounts, validateRecipeBook, mergeRecipeBook } from "./recipe-book.js";
+import { estimateLine } from "./recipe-estimate.js";
+import { TAB_NAMES, PLAN_LABELS, MACRO_STATUS_LABEL, groupsOf, recipeMacros, rescaleRecipe, setItemAmount, filterRecipes, tabCounts, validateRecipeBook, hasYield, recipeLines, linesToRecipe, setLineAmount } from "./recipe-book.js";
+import { parseRecipeText, planRecipeIntake, applyRecipeIntake } from "./recipe-intake.js";
 import { foodData, saveFoodRecord, appendCatalogFood, saveRecipeRecord, appendRecipeIngredient, removeRecordById } from "./nutrition-records.js";
 import { PLACES, ROUTINE_TEMPLATES, WARMUP, routinePlace, templateToAppRoutine } from "./fase1Config.js";
 import { toast } from "./toast.jsx";
@@ -96,294 +97,478 @@ function FoodDetail({ food, onSave, onDelete, onClose }) {
   );
 }
 
-// Texto de varias lineas <-> lista: una linea por ingrediente o por paso.
+// Texto de varias lineas <-> lista: un paso por linea.
 const linesOf = (value) => String(value || "").split("\n").map((line) => line.trim()).filter(Boolean);
-// Los subtitulos de ingredientes ("Masa:") se escriben como una linea que
-// termina en dos puntos.
-const ingredientLines = (recipe) => {
-  let section = "";
-  return (recipe?.ingredients || []).flatMap((ingredient) => {
-    const header = (ingredient.section || "") !== section ? [`${ingredient.section}:`] : [];
-    section = ingredient.section || "";
-    return [...header, ingredient.text];
-  }).filter((line) => line !== ":").join("\n");
-};
-// Un ingrediente de texto que ya existia conserva su cantidad y su enlace a los
-// macros mientras no se reescriba.
-const keepIngredients = (previous, text) => {
-  let section = "";
-  return linesOf(text).flatMap((line, index) => {
-    if (line.endsWith(":")) { section = line.slice(0, -1).trim(); return []; }
-    const kept = previous.find((ingredient) => ingredient.text === line) || { id: `t${index}-${line.length}`, text: line };
-    const { section: _old, ...rest } = kept;
-    return [section ? { ...rest, section } : rest];
-  });
-};
-
 const macroRow = (macros) => `${Math.round(macros.kcal)} kcal · P ${num(macros.protein)} · C ${num(macros.carbs)} · G ${num(macros.fat)}`;
+const parseAmount = (value) => Number(String(value).trim().replace(",", "."));
+const dropEmpty = (object) => Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined && value !== null && value !== false));
+
+// 012 FR-014: la ficha se edita por partes. Una receta nueva abre todo para
+// escribir; una armada solo con tus alimentos (sin pasos y con cada linea con
+// macros) abre su lista para editar; el resto abre para leer.
+const PARTS = ["datos", "ingredientes", "preparacion", "notas"];
+function initialEditing(recipe) {
+  if (!recipe) return PARTS;
+  const onlyFoods = (recipe.steps || []).length === 0 && (recipe.ingredients || []).every((ingredient) => ingredient.itemId);
+  return onlyFoods ? ["ingredientes"] : [];
+}
+// Lo que la ficha guarda, con los mismos campos para el borrador y para lo
+// guardado: asi "hay cambios" es una comparacion y no una bandera.
+function draftOf(recipe) {
+  return {
+    name: recipe?.name || "",
+    servings: hasYield(recipe) ? String(recipe.servings) : "",
+    lines: recipe ? recipeLines(recipe) : [],
+    meta: { tab: recipe?.tab || "", group: recipe?.group || "", plan: recipe?.plan || "", mine: recipe?.mine === true },
+    stepsText: (recipe?.steps || []).join("\n"),
+    cook: recipe?.cook || "", source: recipe?.source || "", pending: recipe?.pending || "", notes: recipe?.notes || "",
+  };
+}
+function dataOf(draft, recipe) {
+  const { ingredients, items } = linesToRecipe(draft.lines);
+  const steps = linesOf(draft.stepsText);
+  const data = { name: draft.name.trim(), items };
+  // 012 FR-005: vacio es "falta el rinde"; lo escrito se guarda como antes.
+  const servings = String(draft.servings).trim() === "" ? undefined : Number(draft.servings) || 1;
+  if (servings !== undefined || (recipe && "servings" in recipe)) data.servings = servings;
+  const optional = {
+    tab: draft.meta.tab || undefined, group: draft.meta.tab && draft.meta.group ? draft.meta.group : undefined,
+    plan: draft.meta.plan || undefined, mine: draft.meta.mine || undefined,
+    ingredients: ingredients.length ? ingredients : undefined, steps: steps.length ? steps : undefined,
+    cook: draft.cook.trim() || undefined, source: draft.source.trim() || undefined,
+    pending: draft.pending.trim() || undefined, notes: draft.notes.trim() || undefined,
+  };
+  Object.entries(optional).forEach(([key, value]) => { if (value !== undefined || (recipe && key in recipe)) data[key] = value; });
+  return data;
+}
 
 function MacroNote({ macros }) {
-  if (macros.status === "sin_macros") return <div className="n">Sin macros aún: añade sus ingredientes con cantidad en «Editar» para poder registrarla en Nutrición.</div>;
+  if (macros.status === "sin_macros") return <div className="n">Sin macros aún: escribe la cantidad de sus ingredientes o elige uno de tus alimentos para poder registrarla en Nutrición.</div>;
   return (
     <div className="n">
       {macros.status === "parcial" && <>Macros parciales: {plural(macros.missing, "ingrediente no tiene", "ingredientes no tienen")} cantidad o alimento reconocido. </>}
-      {macros.estimated && <>Algunos macros son estimados con el catálogo; puedes ajustar cada cantidad en «Editar».</>}
+      {macros.estimated && <>Algunos macros son estimados; puedes cambiar cada cantidad o elegir uno de tus alimentos en la lista.</>}
     </div>
   );
 }
 
-function RecipeView({ recipe, onRescale, onEdit, onDelete, onClose }) {
-  const base = Number(recipe.servings) > 0 ? Number(recipe.servings) : 1;
-  const [shown, setShown] = useState(base);
-  useEffect(() => setShown(base), [recipe.id, base]);
-  const scaled = shown === base ? recipe : rescaleRecipe(recipe, shown);
-  const macros = recipeMacros(scaled);
-  const step = shown <= 1 ? 0.5 : 1;
-  const sections = [];
-  (scaled.ingredients || []).forEach((ingredient) => {
-    const last = sections[sections.length - 1];
-    if (last && last.section === (ingredient.section || "")) last.items.push(ingredient);
-    else sections.push({ section: ingredient.section || "", items: [ingredient] });
-  });
-  const tags = [recipe.tab, recipe.group, recipe.plan, recipe.mine ? "Receta propia" : null].filter(Boolean);
-
+function PartHead({ title, part, editing, onEdit, aside }) {
   return (
-    <div className="ft-dc-card" style={{ marginTop: 0 }}>
-      <div className="h">
-        <span>{recipe.name}</span>
-        <span>{MACRO_STATUS_LABEL[macros.status]}</span>
-      </div>
-      {tags.length > 0 && <div className="ft-dc-chips" style={{ marginTop: 0 }}>{tags.map((tag) => <span key={tag} className="ft-dc-tag">{tag.toUpperCase()}</span>)}</div>}
+    <div className="h" style={{ marginTop: 6, alignItems: "center" }}>
+      <span>{title}</span>
+      <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        {aside}
+        {!editing && <button className="ft-dc-chip" aria-label={`Editar ${title.toLowerCase()}`} onClick={() => onEdit(part)}>EDITAR</button>}
+      </span>
+    </div>
+  );
+}
 
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <span style={{ fontFamily: "'IBM Plex Mono'", fontSize: 10.5, color: "var(--muted)", flex: 1 }}>PORCIONES</span>
-        <button className="ft-dc-step sm" aria-label="Menos porciones" disabled={shown <= 0.5} onClick={() => setShown((value) => Math.max(0.5, value - step))}>−</button>
-        <span className="ft-mono" style={{ minWidth: 34, textAlign: "center", fontWeight: 600 }}>{num(shown)}</span>
-        <button className="ft-dc-step sm" aria-label="Más porciones" onClick={() => setShown((value) => value + (value < 1 ? 0.5 : 1))}>+</button>
-      </div>
-
-      {macros.status !== "sin_macros" && (
-        <Rows rows={[
-          { k: "TOTAL", v: macroRow(macros.total) },
-          { k: "POR PORCIÓN", v: macroRow(macros.perServing) },
-        ]} />
-      )}
-      {(macros.status !== "completo" || macros.estimated) && <MacroNote macros={macros} />}
-
-      {sections.length > 0 && (
-        <div>
-          <div className="h" style={{ marginTop: 6 }}><span>Ingredientes</span></div>
-          {sections.map((block, index) => (
-            <div key={index}>
-              {block.section && <div className="mt" style={{ fontWeight: 600, marginTop: 6 }}>{block.section}</div>}
-              <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
-                {block.items.map((ingredient) => <li key={ingredient.id}>{ingredient.text}</li>)}
-              </ul>
-            </div>
-          ))}
-        </div>
-      )}
-      {sections.length === 0 && (scaled.items || []).length > 0 && (
-        <ul style={{ margin: 0, paddingLeft: 18 }}>
-          {scaled.items.map((item) => <li key={item.id}>{item.name}: {num(item.grams)} {item.unit || "g"}</li>)}
-        </ul>
-      )}
-
-      {(recipe.steps || []).length > 0 && (
-        <div>
-          <div className="h" style={{ marginTop: 6 }}><span>Preparación</span></div>
-          <ol style={{ margin: "4px 0 0", paddingLeft: 20 }}>
-            {recipe.steps.map((text, index) => <li key={index} style={{ marginBottom: 4 }}>{text}</li>)}
-          </ol>
-        </div>
-      )}
-      {recipe.cook && <div className="n"><b style={{ color: "var(--text)" }}>Horno o cocción.</b> {recipe.cook}</div>}
-      {recipe.source && <div className="n"><b style={{ color: "var(--text)" }}>Fuente.</b> {recipe.source}</div>}
-      {recipe.pending && <div className="n"><b style={{ color: "var(--text)" }}>Pendiente.</b> {recipe.pending}</div>}
-
-      <div className="ft-dc-acts">
-        {shown !== base && <button className="ft-dc-btn" onClick={() => onRescale(shown)}>Guardar con {num(shown)} porciones</button>}
-        <button className={shown !== base ? "ft-dc-btn ghost" : "ft-dc-btn"} onClick={onEdit}>Editar</button>
-        <button className="ft-dc-btn ghost" onClick={() => onDelete(recipe.id)}>Eliminar</button>
-        <button className="ft-dc-btn ghost" onClick={onClose}>Cerrar</button>
-      </div>
+// Una linea de la lista en modo edicion: el texto, la cantidad y de donde
+// salen sus macros. Cambiar la cantidad cambia el texto y los macros a la vez.
+function LineRow({ line, foods, onChange, onRemove }) {
+  const amount = line.qty != null ? line.qty : line.item ? line.item.grams : "";
+  const pickFood = (id) => {
+    if (!id) return onChange({ ...line, item: null });
+    const food = foods.find((entry) => entry.id === id);
+    if (!food) return;
+    const grams = line.item ? Number(line.item.grams) : ["g", "ml"].includes(line.unit) && line.qty > 0 ? line.qty : 100;
+    const [item] = appendRecipeIngredient([], food, grams, scaleFood(food, grams), uid);
+    onChange({ ...line, item });
+  };
+  const source = line.item ? (line.item.estimated ? `estimado · ${line.item.source || "catálogo"}` : "exacto") : line.free ? "no cuenta" : "sin macros";
+  return (
+    <div className="ft-dc-row" style={{ cursor: "default", flexWrap: "wrap", gap: 6 }}>
+      <input key={`${line.id}-t-${line.text}`} className="ft-input" style={{ flex: "1 1 220px", minWidth: 0 }} type="text" aria-label="Ingrediente" defaultValue={line.text}
+        onBlur={(e) => onChange(e.target.value, true)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+      <input key={`${line.id}-q-${amount}`} className="ft-input ft-mono" style={{ width: 72 }} type="text" inputMode="decimal"
+        aria-label={`Cantidad de ${line.text}`} defaultValue={amount === "" ? "" : num(amount)}
+        onBlur={(e) => { const value = parseAmount(e.target.value); if (e.target.value.trim() !== "" && Number.isFinite(value) && value !== Number(amount)) onChange(setLineAmount(line, value)); }}
+        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+      <span className="mt">{line.qty != null ? line.unit || "" : line.item ? line.item.unit || "g" : ""}</span>
+      <button className="ft-dc-chip" onClick={onRemove}>QUITAR</button>
+      <span className="mt" style={{ flexBasis: "100%", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <span>{line.item ? `${line.item.name} · ${num(line.item.grams)} ${line.item.unit || "g"} · ${Math.round(line.item.kcal)} kcal · P ${num(line.item.protein)}` : "—"} · {source}</span>
+        {foods.length > 0 && (
+          <select className="ft-select" style={{ maxWidth: 200 }} aria-label={`Alimento de ${line.text}`} value={line.item && foods.some((food) => food.name === line.item.name && !line.item.estimated) ? foods.find((food) => food.name === line.item.name).id : ""}
+            onChange={(e) => pickFood(e.target.value)}>
+            <option value="">{line.item ? "Usar uno de mis alimentos…" : "Elegir de mis alimentos…"}</option>
+            {foods.map((food) => <option key={food.id} value={food.id}>{food.name}</option>)}
+          </select>
+        )}
+      </span>
     </div>
   );
 }
 
 function RecipeDetail({ recipe, foods, onSave, onDelete, onClose }) {
-  const [name, setName] = useState(recipe?.name || "");
-  const [servings, setServings] = useState(String(recipe?.servings || 1));
-  const [items, setItems] = useState(recipe ? recipe.items.map((item) => ({ ...item })) : []);
+  const start = draftOf(recipe);
+  const [name, setName] = useState(start.name);
+  const [servings, setServings] = useState(start.servings);
+  const [lines, setLines] = useState(start.lines);
   const [pickId, setPickId] = useState("");
   const [grams, setGrams] = useState("");
-  const [meta, setMeta] = useState({ tab: recipe?.tab || "", group: recipe?.group || "", plan: recipe?.plan || "", mine: recipe?.mine === true });
-  const [ingredientText, setIngredientText] = useState(ingredientLines(recipe));
-  const [stepsText, setStepsText] = useState((recipe?.steps || []).join("\n"));
-  const [cook, setCook] = useState(recipe?.cook || "");
-  const [linked, setLinked] = useState(recipe?.ingredients || []);
-  // Una receta con texto (ingredientes o pasos) abre para leer; el resto, para editar.
-  const hasText = (recipe?.ingredients || []).length > 0 || (recipe?.steps || []).length > 0;
-  const [editing, setEditing] = useState(!hasText);
+  const [lineText, setLineText] = useState("");
+  const [section, setSection] = useState("");
+  const [meta, setMeta] = useState(start.meta);
+  const [stepsText, setStepsText] = useState(start.stepsText);
+  const [cook, setCook] = useState(start.cook);
+  const [source, setSource] = useState(start.source);
+  const [pending, setPending] = useState(start.pending);
+  const [notes, setNotes] = useState(start.notes);
+  const [editing, setEditing] = useState(initialEditing(recipe));
+  const base = hasYield(recipe) && Number(recipe.servings) > 0 ? Number(recipe.servings) : 1;
+  const [shown, setShown] = useState(base);
+  // Al abrir otra receta, o al guardar esta, la ficha vuelve a lo guardado.
   useEffect(() => {
-    setName(recipe?.name || "");
-    setServings(String(recipe?.servings || 1));
-    setItems(recipe ? recipe.items.map((item) => ({ ...item })) : []);
-    setMeta({ tab: recipe?.tab || "", group: recipe?.group || "", plan: recipe?.plan || "", mine: recipe?.mine === true });
-    setIngredientText(ingredientLines(recipe));
-    setStepsText((recipe?.steps || []).join("\n"));
-    setCook(recipe?.cook || "");
-    setLinked(recipe?.ingredients || []);
-    setEditing(!hasText);
-  }, [recipe?.id]); // eslint-disable-line
+    const next = draftOf(recipe);
+    setName(next.name); setServings(next.servings); setLines(next.lines); setMeta(next.meta);
+    setStepsText(next.stepsText); setCook(next.cook); setSource(next.source); setPending(next.pending); setNotes(next.notes);
+    setPickId(""); setGrams(""); setLineText(""); setSection("");
+    setEditing(initialEditing(recipe)); setShown(base);
+  }, [recipe]); // eslint-disable-line
 
+  // Los ingredientes con macros son las lineas que los tienen: una sola lista.
+  const items = lines.filter((line) => line.item).map((line) => line.item);
+  const setItems = (next) => {
+    const list = typeof next === "function" ? next(items) : next;
+    const keep = new Set(list.map((item) => item.id));
+    setLines((current) => [
+      ...current.filter((line) => !line.item || keep.has(line.item.id)).map((line) => (line.item ? { ...line, item: list.find((item) => item.id === line.item.id) } : line)),
+      ...list.filter((item) => !current.some((line) => line.item?.id === item.id))
+        .map((item) => ({ id: `l-${item.id}`, text: `${item.name}: ${num(item.grams)} ${item.unit || "g"}`, qty: item.grams, unit: item.unit || "g", name: item.name, item })),
+    ]);
+  };
   const picked = foods.find((food) => food.id === pickId) || null;
   const addItem = () => {
     if (!picked || !grams) return;
     const scaled = scaleFood(picked, grams);
-    setItems((current) => appendRecipeIngredient(current, picked, grams, scaled, uid));
+    const [item] = appendRecipeIngredient([], picked, grams, scaled, uid);
+    setLines((current) => [...current, dropEmpty({ id: `l-${item.id}`, text: `${item.name}: ${num(item.grams)} ${item.unit || "g"}`, qty: item.grams, unit: item.unit || "g", name: item.name, section: section || undefined, item })]);
     setPickId(""); setGrams("");
   };
   const total = recipeTotals({ items });
-  const perServing = Math.round(total.kcal / (Number(servings) || 1));
-  const ingredients = keepIngredients(linked, ingredientText)
-    .map((ingredient) => (ingredient.itemId && !items.some((item) => item.id === ingredient.itemId) ? { ...ingredient, itemId: undefined } : ingredient));
-  const steps = linesOf(stepsText);
-  // Estimar solo reemplaza macros que ya eran estimados: los ingredientes que
-  // armaste con tus alimentos no se tocan.
-  const canEstimate = linesOf(ingredientText).length > 0 && items.every((item) => item.estimated);
-  const estimate = () => {
-    const result = estimateIngredients(linesOf(ingredientText));
-    setItems(result.items);
-    setLinked(result.ingredients);
-    toast(`Macros estimados para ${plural(result.items.length, "ingrediente", "ingredientes")} de ${linesOf(ingredientText).length}`);
+  // 012 FR-003: una linea escrita trae su propuesta de macros.
+  const addLine = () => {
+    const text = lineText.trim();
+    if (!text) return;
+    if (text.endsWith(":")) { setSection(text.slice(0, -1).trim()); setLineText(""); return; }
+    const line = estimateLine(text, foods, uid());
+    setLines((current) => [...current, { ...line, ...(section ? { section } : {}) }]);
+    setLineText("");
   };
-  const canSave = name.trim().length > 0 && (items.length > 0 || ingredients.length > 0);
-
-  // Solo se guardan los campos nuevos que tienen algo, o que la receta ya
-  // tenia: asi una receta hecha solo con alimentos queda como antes.
-  const save = () => {
-    const data = { name: name.trim(), servings: Number(servings) || 1, items };
-    const optional = { tab: meta.tab || undefined, group: meta.tab && meta.group ? meta.group : undefined, plan: meta.plan || undefined, mine: meta.mine || undefined, ingredients: ingredients.length ? ingredients : undefined, steps: steps.length ? steps : undefined, cook: cook.trim() || undefined };
-    Object.entries(optional).forEach(([key, value]) => { if (value !== undefined || (recipe && key in recipe)) data[key] = value; });
-    onSave(data);
+  const updateLine = (line, next, isText) => {
+    if (!isText) { setLines((current) => current.map((entry) => (entry.id === line.id ? next : entry))); return; }
+    const text = String(next || "").trim();
+    if (!text || text === line.text) return;
+    const parsed = estimateLine(text, foods, line.id);
+    let item = line.item;
+    if (item && line.qty > 0 && parsed.qty > 0 && parsed.qty !== line.qty) item = setItemAmount(item, Number(item.grams) * parsed.qty / line.qty);
+    if (!item) item = parsed.item;
+    const { qty, unit, name: food, free, ...rest } = line;
+    const updated = { ...rest, text: parsed.text, item };
+    if (parsed.qty != null) Object.assign(updated, { qty: parsed.qty, unit: parsed.unit, name: parsed.name });
+    if (parsed.free) updated.free = true;
+    setLines((current) => current.map((entry) => (entry.id === line.id ? updated : entry)));
   };
 
-  if (recipe && !editing) {
-    return <RecipeView recipe={recipe} onEdit={() => setEditing(true)} onDelete={onDelete} onClose={onClose}
-      onRescale={(next) => { const scaled = rescaleRecipe(recipe, next); onSave({ servings: scaled.servings, items: scaled.items, ...(scaled.ingredients ? { ingredients: scaled.ingredients } : {}) }); }} />;
-  }
+  const draft = { name, servings, lines, meta, stepsText, cook, source, pending, notes };
+  const data = dataOf(draft, recipe);
+  const changed = !recipe || JSON.stringify(data) !== JSON.stringify(dataOf(draftOf(recipe), recipe));
+  const canSave = name.trim().length > 0 && (lines.length > 0 || linesOf(stepsText).length > 0) && changed;
+  const save = () => onSave(data);
+  const edit = (part) => setEditing((current) => (current.includes(part) ? current : [...current, part]));
+  const isEditing = (part) => editing.includes(part);
+
+  // Lo que se ve: el borrador, o la receta escalada si cambiaste las porciones
+  // para leerla. Escalar no cambia nada hasta que lo guardas.
+  const scaling = recipe && hasYield(recipe) && shown !== base && !isEditing("ingredientes");
+  const shownRecipe = scaling ? rescaleRecipe(recipe, shown) : { ...data, servings: data.servings };
+  const macros = recipeMacros(shownRecipe);
+  const shownLines = scaling ? recipeLines(shownRecipe) : lines;
+  const step = shown <= 1 ? 0.5 : 1;
+  const blocks = [];
+  shownLines.forEach((line) => {
+    const last = blocks[blocks.length - 1];
+    if (last && last.section === (line.section || "")) last.lines.push(line);
+    else blocks.push({ section: line.section || "", lines: [line] });
+  });
+  const tags = [meta.tab, meta.tab && meta.group, meta.plan, meta.mine ? "Receta propia" : null].filter(Boolean);
 
   return (
     <div className="ft-dc-card" style={{ marginTop: 0 }}>
       <div className="h">
-        <span>{recipe ? "Editar receta" : "Nueva receta"}</span>
-        <span>{items.length} ingrediente{items.length === 1 ? "" : "s"}</span>
+        <span>{recipe ? name.trim() || recipe.name : "Nueva receta"}</span>
+        <span>{MACRO_STATUS_LABEL[macros.status]}</span>
       </div>
-      <label className="ft-lib-field">
-        <span>Nombre</span>
-        <input className="ft-input" placeholder="Ej. Bowl de yogur griego" value={name} onChange={(e) => setName(e.target.value)} />
-      </label>
-      <label className="ft-lib-field">
-        <span>Porciones</span>
-        <input className="ft-input ft-mono" type="number" inputMode="numeric" value={servings} onChange={(e) => setServings(e.target.value)} />
-      </label>
-      <div className="ft-lib-nums">
-        <label className="ft-lib-field">
-          <span>Pestaña</span>
-          <select className="ft-select" value={meta.tab} onChange={(e) => setMeta({ ...meta, tab: e.target.value, group: "" })}>
-            <option value="">Sin pestaña</option>
-            {TAB_NAMES.map((tabName) => <option key={tabName}>{tabName}</option>)}
-          </select>
-        </label>
-        {groupsOf(meta.tab).length > 0 && (
-          <label className="ft-lib-field">
-            <span>Grupo</span>
-            <select className="ft-select" value={meta.group} onChange={(e) => setMeta({ ...meta, group: e.target.value })}>
-              <option value="">Sin grupo</option>
-              {groupsOf(meta.tab).map((groupName) => <option key={groupName}>{groupName}</option>)}
-            </select>
-          </label>
-        )}
-        <label className="ft-lib-field">
-          <span>Plan</span>
-          <select className="ft-select" value={meta.plan} onChange={(e) => setMeta({ ...meta, plan: e.target.value })}>
-            <option value="">Sin etiqueta</option>
-            {PLAN_LABELS.map((label) => <option key={label}>{label}</option>)}
-          </select>
-        </label>
-      </div>
-      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
-        <input type="checkbox" checked={meta.mine} onChange={(e) => setMeta({ ...meta, mine: e.target.checked })} />
-        Receta propia
-      </label>
 
-      <div className="h" style={{ marginTop: 6 }}><span>Ingredientes con macros</span><span>por cantidad</span></div>
-      {foods.length === 0 ? (
-        <div className="ft-dc-empty" style={{ padding: "8px 0" }}>Primero añade alimentos a tu biblioteca: una receta se arma con ellos.</div>
-      ) : (
-        <div className="ft-lib-add">
-          <select className="ft-select" value={pickId} onChange={(e) => setPickId(e.target.value)}>
-            <option value="">Ingrediente…</option>
-            {foods.map((food) => <option key={food.id} value={food.id}>{food.name}</option>)}
-          </select>
-          <input className="ft-input ft-mono" type="number" inputMode="decimal" placeholder={picked ? picked.unit || "g" : "g"} value={grams}
-            onChange={(e) => setGrams(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addItem()} />
-          <button className="ft-dc-btn ghost" disabled={!picked || !grams} onClick={addItem}>Añadir</button>
-        </div>
-      )}
-
-      {items.length > 0 && (
+      {/* Datos: nombre, rinde y clasificacion. */}
+      {isEditing("datos") ? (
         <>
-          <div className="ft-dc-list" style={{ marginTop: 2 }}>
-            {items.map((item) => (
-              <div key={item.id} className="ft-dc-row" style={{ cursor: "default" }}>
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <span className="nm" style={{ display: "block" }}>{item.name}{item.estimated ? " · estimado" : ""}</span>
-                  <span className="mt" style={{ display: "block" }}>{Math.round(item.kcal)} kcal · P {num(item.protein)}</span>
-                </span>
-                <input key={`${item.id}-${item.grams}`} className="ft-input ft-mono" style={{ width: 76 }} type="text" inputMode="decimal"
-                  aria-label={`Cantidad de ${item.name} en ${item.unit || "g"}`} defaultValue={num(item.grams)}
-                  onBlur={(e) => { const value = Number(e.target.value.replace(",", ".")); if (Number.isFinite(value) && value >= 0 && value !== item.grams) setItems((current) => current.map((x) => (x.id === item.id ? setItemAmount(x, value) : x))); }}
-                  onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
-                <span className="mt">{item.unit || "g"}</span>
-                <button className="ft-dc-chip" onClick={() => setItems((current) => current.filter((x) => x.id !== item.id))}>QUITAR</button>
-              </div>
-            ))}
+          <label className="ft-lib-field">
+            <span>Nombre</span>
+            <input className="ft-input" placeholder="Ej. Bowl de yogur griego" value={name} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label className="ft-lib-field">
+            <span>Rinde (porciones). Déjalo vacío si no lo sabes.</span>
+            <input className="ft-input ft-mono" type="number" inputMode="decimal" placeholder="Falta el rinde" value={servings} onChange={(e) => setServings(e.target.value)} />
+          </label>
+          <div className="ft-lib-nums">
+            <label className="ft-lib-field">
+              <span>Pestaña</span>
+              <select className="ft-select" value={meta.tab} onChange={(e) => setMeta({ ...meta, tab: e.target.value, group: "" })}>
+                <option value="">Sin pestaña</option>
+                {TAB_NAMES.map((tabName) => <option key={tabName}>{tabName}</option>)}
+              </select>
+            </label>
+            {groupsOf(meta.tab).length > 0 && (
+              <label className="ft-lib-field">
+                <span>Grupo</span>
+                <select className="ft-select" value={meta.group} onChange={(e) => setMeta({ ...meta, group: e.target.value })}>
+                  <option value="">Sin grupo</option>
+                  {groupsOf(meta.tab).map((groupName) => <option key={groupName}>{groupName}</option>)}
+                </select>
+              </label>
+            )}
+            <label className="ft-lib-field">
+              <span>Plan</span>
+              <select className="ft-select" value={meta.plan} onChange={(e) => setMeta({ ...meta, plan: e.target.value })}>
+                <option value="">Sin etiqueta</option>
+                {PLAN_LABELS.map((label) => <option key={label}>{label}</option>)}
+              </select>
+            </label>
           </div>
-          <Rows rows={[
-            { k: "TOTAL", v: `${Math.round(total.kcal)} kcal · P ${num(total.protein)} · C ${num(total.carbs)} · G ${num(total.fat)}` },
-            { k: "POR PORCIÓN", v: `${perServing} kcal · P ${num(total.protein / (Number(servings) || 1))} · C ${num(total.carbs / (Number(servings) || 1))} · G ${num(total.fat / (Number(servings) || 1))}` },
-          ]} />
+          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+            <input type="checkbox" checked={meta.mine} onChange={(e) => setMeta({ ...meta, mine: e.target.checked })} />
+            Receta propia
+          </label>
+        </>
+      ) : (
+        <>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            {tags.map((tag) => <span key={tag} className="ft-dc-tag">{tag.toUpperCase()}</span>)}
+            <span style={{ flex: 1 }} />
+            <button className="ft-dc-chip" aria-label="Editar datos" onClick={() => edit("datos")}>EDITAR</button>
+          </div>
+          {hasYield(data) ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span style={{ fontFamily: "'IBM Plex Mono'", fontSize: 10.5, color: "var(--muted)", flex: 1 }}>PORCIONES · RINDE {num(data.servings)}</span>
+              {recipe && hasYield(recipe) && !isEditing("ingredientes") && (
+                <>
+                  <button className="ft-dc-step sm" aria-label="Menos porciones" disabled={shown <= 0.5} onClick={() => setShown((value) => Math.max(0.5, value - step))}>−</button>
+                  <span className="ft-mono" style={{ minWidth: 34, textAlign: "center", fontWeight: 600 }}>{num(shown)}</span>
+                  <button className="ft-dc-step sm" aria-label="Más porciones" onClick={() => setShown((value) => value + (value < 1 ? 0.5 : 1))}>+</button>
+                </>
+              )}
+            </div>
+          ) : (
+            <button className="ft-dc-quiet" onClick={() => edit("datos")} style={{ cursor: "pointer", marginTop: 0 }}>
+              <span style={{ flex: 1 }}>Falta el rinde. Sin él ves los macros de la receta entera; pon cuántas porciones salen para ver cada porción.</span>
+              <span style={{ fontFamily: "'IBM Plex Mono'", fontSize: 13 }}>›</span>
+            </button>
+          )}
+          {scaling && (
+            <button className="ft-dc-quiet" onClick={() => onSave((({ servings: s, items: i, ingredients }) => ({ servings: s, items: i, ...(ingredients ? { ingredients } : {}) }))(rescaleRecipe(recipe, shown)))} style={{ cursor: "pointer", marginTop: 0 }}>
+              <span style={{ flex: 1 }}>Guardar la receta con {num(shown)} porciones (cambia cantidades y macros).</span>
+              <span style={{ fontFamily: "'IBM Plex Mono'", fontSize: 13 }}>›</span>
+            </button>
+          )}
         </>
       )}
 
-      <label className="ft-lib-field">
-        <span>Ingredientes como los escribes (uno por línea)</span>
-        <textarea className="ft-input" rows={5} placeholder={"250 g de harina de trigo\n2 huevos\nSal al gusto"} value={ingredientText} onChange={(e) => setIngredientText(e.target.value)} />
-      </label>
-      {canEstimate && (
-        <button className="ft-dc-quiet" onClick={estimate} style={{ cursor: "pointer", marginTop: 0 }}>
-          <span style={{ flex: 1 }}>Estimar macros desde este texto con el catálogo (puedes ajustar cada cantidad después).</span>
-          <span style={{ fontFamily: "'IBM Plex Mono'", fontSize: 13 }}>›</span>
-        </button>
+      {/* 012 FR-006: sin rinde solo hay total; con rinde, total y porcion. */}
+      {macros.status !== "sin_macros" && (
+        <Rows rows={[
+          { k: hasYield(shownRecipe) ? "TOTAL" : "TOTAL · RECETA ENTERA", v: macroRow(macros.total) },
+          ...(macros.perServing ? [{ k: "POR PORCIÓN", v: macroRow(macros.perServing) }] : []),
+        ]} />
       )}
-      <label className="ft-lib-field">
-        <span>Preparación (un paso por línea)</span>
-        <textarea className="ft-input" rows={5} value={stepsText} onChange={(e) => setStepsText(e.target.value)} />
-      </label>
-      <label className="ft-lib-field">
-        <span>Horno o cocción</span>
-        <input className="ft-input" placeholder="Ej. 180 °C, 35 min" value={cook} onChange={(e) => setCook(e.target.value)} />
-      </label>
+      {(macros.status !== "completo" || macros.estimated) && <MacroNote macros={macros} />}
+
+      {/* Ingredientes: una sola lista. */}
+      <PartHead title="Ingredientes" part="ingredientes" editing={isEditing("ingredientes")} onEdit={edit} aside={<span>{plural(lines.length, "línea", "líneas")}</span>} />
+      {isEditing("ingredientes") ? (
+        <>
+          {lines.length > 0 && (
+            <div className="ft-dc-list" style={{ marginTop: 2 }}>
+              {lines.map((line, index) => (
+                <React.Fragment key={line.id}>
+                  {(line.section || "") !== (lines[index - 1]?.section || "") && line.section && <div className="mt" style={{ fontWeight: 600, marginTop: 6 }}>{line.section}</div>}
+                  <LineRow line={line} foods={foods} onChange={(next, isText) => updateLine(line, next, isText)} onRemove={() => setLines((current) => current.filter((entry) => entry.id !== line.id))} />
+                </React.Fragment>
+              ))}
+            </div>
+          )}
+          <div className="ft-lib-line" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <input className="ft-input" style={{ flex: 1, minWidth: 0 }} type="text" aria-label="Nueva línea de ingrediente"
+              placeholder={section ? `En «${section}»: 2 huevos` : "Escribe un ingrediente: 250 g de harina de trigo"} value={lineText}
+              onChange={(e) => setLineText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addLine()} />
+            <button className="ft-dc-btn ghost" disabled={!lineText.trim()} onClick={addLine}>Añadir línea</button>
+          </div>
+          <div className="mt">Una línea que termina en dos puntos («Masa:») abre un subtítulo para las siguientes.</div>
+          {foods.length > 0 && (
+            <div className="ft-lib-add">
+              <select className="ft-select" value={pickId} onChange={(e) => setPickId(e.target.value)}>
+                <option value="">O elige uno de tus alimentos…</option>
+                {foods.map((food) => <option key={food.id} value={food.id}>{food.name}</option>)}
+              </select>
+              <input className="ft-input ft-mono" type="number" inputMode="decimal" placeholder={picked ? picked.unit || "g" : "g"} value={grams}
+                onChange={(e) => setGrams(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addItem()} />
+              <button className="ft-dc-btn ghost" disabled={!picked || !grams} onClick={addItem}>Añadir</button>
+            </div>
+          )}
+        </>
+      ) : blocks.length > 0 ? (
+        blocks.map((block, index) => (
+          <div key={index}>
+            {block.section && <div className="mt" style={{ fontWeight: 600, marginTop: 6 }}>{block.section}</div>}
+            <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+              {block.lines.map((line) => <li key={line.id}>{line.text}{!line.item && !line.free ? <span className="mt"> · sin macros</span> : null}</li>)}
+            </ul>
+          </div>
+        ))
+      ) : <div className="ft-dc-empty" style={{ padding: "6px 0" }}>Sin ingredientes.</div>}
+
+      {/* Preparacion. */}
+      <PartHead title="Preparación" part="preparacion" editing={isEditing("preparacion")} onEdit={edit} />
+      {isEditing("preparacion") ? (
+        <label className="ft-lib-field">
+          <span>Un paso por línea</span>
+          <textarea className="ft-input" rows={5} value={stepsText} onChange={(e) => setStepsText(e.target.value)} />
+        </label>
+      ) : linesOf(stepsText).length > 0 ? (
+        <ol style={{ margin: "4px 0 0", paddingLeft: 20 }}>
+          {linesOf(stepsText).map((text, index) => <li key={index} style={{ marginBottom: 4 }}>{text}</li>)}
+        </ol>
+      ) : <div className="ft-dc-empty" style={{ padding: "6px 0" }}>Sin preparación.</div>}
+
+      {/* Coccion, fuente, pendientes y notas. */}
+      <PartHead title="Cocción y notas" part="notas" editing={isEditing("notas")} onEdit={edit} />
+      {isEditing("notas") ? (
+        <>
+          <label className="ft-lib-field">
+            <span>Horno o cocción</span>
+            <input className="ft-input" placeholder="Ej. 180 °C, 35 min" value={cook} onChange={(e) => setCook(e.target.value)} />
+          </label>
+          <label className="ft-lib-field">
+            <span>Fuente</span>
+            <input className="ft-input" value={source} onChange={(e) => setSource(e.target.value)} />
+          </label>
+          <label className="ft-lib-field">
+            <span>Pendiente</span>
+            <input className="ft-input" value={pending} onChange={(e) => setPending(e.target.value)} />
+          </label>
+          <label className="ft-lib-field">
+            <span>Notas</span>
+            <textarea className="ft-input" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </label>
+        </>
+      ) : (cook || source || pending || notes) ? (
+        <>
+          {cook && <div className="n"><b style={{ color: "var(--text)" }}>Horno o cocción.</b> {cook}</div>}
+          {source && <div className="n"><b style={{ color: "var(--text)" }}>Fuente.</b> {source}</div>}
+          {pending && <div className="n"><b style={{ color: "var(--text)" }}>Pendiente.</b> {pending}</div>}
+          {notes && <div className="n" style={{ whiteSpace: "pre-line" }}><b style={{ color: "var(--text)" }}>Notas.</b> {notes}</div>}
+        </>
+      ) : <div className="ft-dc-empty" style={{ padding: "6px 0" }}>Sin notas.</div>}
 
       <div className="ft-dc-acts">
         <button className="ft-dc-btn" disabled={!canSave} onClick={save}>
           {recipe ? "Guardar cambios" : "Guardar receta"}
         </button>
-        {recipe && hasText && <button className="ft-dc-btn ghost" onClick={() => setEditing(false)}>Ver receta</button>}
         {recipe && <button className="ft-dc-btn ghost" onClick={() => onDelete(recipe.id)}>Eliminar</button>}
         <button className="ft-dc-btn ghost" onClick={onClose}>Cerrar</button>
+      </div>
+    </div>
+  );
+}
+
+// 012 FR-008 y FR-009: pegar una o varias recetas. Nada cambia hasta revisar
+// y confirmar.
+function PastePanel({ foods, onReview, onClose }) {
+  const [text, setText] = useState("");
+  const [errors, setErrors] = useState([]);
+  const review = () => {
+    const result = parseRecipeText(text, foods);
+    setErrors(result.errors);
+    if (result.errors.length === 0) onReview(result.recipes);
+  };
+  return (
+    <div className="ft-dc-card" style={{ marginTop: 0 }}>
+      <div className="h"><span>Pegar recetas</span><span>se revisan antes de guardar</span></div>
+      <div className="n">Pega una receta o varias. Para varias, empieza cada una con «## Nombre»; «# Pestaña» o «# Grupo» las clasifica, y «### Ingredientes», «### Preparación» y «### Cocción» separan sus partes. También lee «Plan:», «Rinde:», «Fuente:» y «Pendiente:».</div>
+      <label className="ft-lib-field">
+        <span>Texto de las recetas</span>
+        <textarea className="ft-input" rows={12} aria-label="Texto de las recetas" placeholder={"## Arepas de queso\nRinde: 4\n### Ingredientes\n- 200 g de harina de maíz\n- Queso al gusto\n### Preparación\n1. Amasar\n2. Asar"}
+          value={text} onChange={(e) => setText(e.target.value)} />
+      </label>
+      {errors.length > 0 && (
+        <div className="n" role="alert">
+          <b style={{ color: "var(--text)" }}>No guardé nada.</b>
+          <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{errors.map((error) => <li key={error}>{error}</li>)}</ul>
+        </div>
+      )}
+      <div className="ft-dc-acts">
+        <button className="ft-dc-btn" disabled={!text.trim()} onClick={review}>Revisar</button>
+        <button className="ft-dc-btn ghost" onClick={onClose}>Cerrar</button>
+      </div>
+    </div>
+  );
+}
+
+const INTAKE_LABEL = { nueva: "NUEVA", igual: "YA LA TIENES", distinta: "DISTINTA", repetida: "REPETIDA" };
+
+// 012 FR-011 y FR-012: la revision muestra que pasara con cada receta. Solo al
+// confirmar se añade, se reemplaza o se retira algo.
+function ReviewPanel({ plan, onChoose, onConfirm, onClose }) {
+  const { counts } = plan;
+  const removed = [...new Map(plan.entries.flatMap((entry) => entry.replaces.map((target) => [target.id, { ...target, by: entry.incoming.name }]))).values()];
+  const different = plan.entries.filter((entry) => entry.status === "distinta");
+  const allNew = different.length > 0 && different.every((entry) => entry.choice === "nueva");
+  return (
+    <div className="ft-dc-card" style={{ marginTop: 0 }}>
+      <div className="h"><span>Revisar recetas</span><span>{plural(plan.entries.length, "receta", "recetas")}</span></div>
+      <Rows rows={[
+        { k: "NUEVAS", v: String(counts.nueva) },
+        { k: "YA LAS TIENES", v: String(counts.igual) },
+        { k: "DISTINTAS A LAS TUYAS", v: String(counts.distinta) },
+        { k: "REPETIDAS EN LO QUE ENTRA", v: String(counts.repetida) },
+        { k: "TUYAS QUE SE RETIRAN", v: String(counts.retiradas) },
+      ]} />
+      {different.length > 1 && (
+        <label className="ft-lib-field">
+          <span>Para todas las distintas</span>
+          <select className="ft-select" value={allNew ? "nueva" : "mia"} onChange={(e) => different.forEach((entry) => onChoose(plan.entries.indexOf(entry), e.target.value))}>
+            <option value="mia">Conservar las mías</option>
+            <option value="nueva">Usar las nuevas</option>
+          </select>
+        </label>
+      )}
+      {removed.length > 0 && (
+        <div className="n">
+          <b style={{ color: "var(--text)" }}>Se retiran al confirmar.</b>
+          <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{removed.map((target) => <li key={target.id}>{target.name} (la reemplaza «{target.by}» y las demás de su grupo)</li>)}</ul>
+        </div>
+      )}
+      <div className="ft-dc-list" style={{ maxHeight: 380, overflow: "auto" }}>
+        {plan.entries.map((entry, index) => (
+          <div key={index} className="ft-dc-row" style={{ cursor: "default" }}>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span className="nm" style={{ display: "block" }}>{entry.incoming.name}</span>
+              <span className="mt" style={{ display: "block" }}>{[INTAKE_LABEL[entry.status], entry.incoming.group || entry.incoming.tab, hasYield(entry.incoming) ? `rinde ${num(entry.incoming.servings)}` : "falta el rinde"].filter(Boolean).join(" · ")}</span>
+            </span>
+            {entry.status === "distinta" && (
+              <select className="ft-select" style={{ maxWidth: 170 }} aria-label={`Qué hacer con ${entry.incoming.name}`} value={entry.choice} onChange={(e) => onChoose(index, e.target.value)}>
+                <option value="mia">Conservar la mía</option>
+                <option value="nueva">Usar la nueva</option>
+              </select>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="ft-dc-acts">
+        <button className="ft-dc-btn" disabled={counts.nueva + counts.retiradas + different.filter((entry) => entry.choice === "nueva").length === 0} onClick={onConfirm}>Confirmar</button>
+        <button className="ft-dc-btn ghost" onClick={onClose}>Cancelar</button>
       </div>
     </div>
   );
@@ -527,23 +712,31 @@ export default function LibraryScreen({ foods, setFoods, recipes, setRecipes, ro
     if (existing.has(item.name.toLowerCase())) return;
     setFoods((current) => appendCatalogFood(current, item, uid));
   };
-  const saveRecipe = (data, keepOpen = false) => {
+  // Una receta nueva se guarda y se cierra; una que ya tenias se queda abierta
+  // para seguir editandola por partes (012 FR-014).
+  const saveRecipe = (data) => {
     setRecipes((current) => saveRecipeRecord(current, open, data, uid));
     toast(data.name ? `Receta «${data.name}» guardada` : `Receta guardada con ${num(data.servings)} porciones`);
-    if (!keepOpen) setOpen(null);
+    if (open === "nuevo") setOpen(null);
   };
-  // Suma un recetario (archivo .json) a tus recetas: no borra ni reemplaza
-  // nada, y una receta que ya tienes con el mismo nombre solo se completa.
+  // 012 FR-008 a FR-012: pegar o subir recetas lleva a una revision; solo al
+  // confirmar cambia algo, y un archivo o texto malo no cambia nada.
+  const [intake, setIntake] = useState(null);
+  const reviewIntake = (incoming) => { setIntake(planRecipeIntake(recipes, incoming)); setOpen("revisar"); };
   const importRecipeBook = async (file) => {
     if (!file) return;
     try {
-      const incoming = validateRecipeBook(JSON.parse(await file.text()));
-      const result = mergeRecipeBook(recipes, incoming, uid);
-      setRecipes((current) => mergeRecipeBook(current, incoming, uid).recipes);
-      toast(`Recetario añadido: ${plural(result.added, "receta nueva", "recetas nuevas")}, ${plural(result.completed, "completada", "completadas")}, ${plural(result.skipped, "repetida", "repetidas")}`);
+      reviewIntake(validateRecipeBook(JSON.parse(await file.text())));
     } catch (error) {
-      toast(`No se pudo añadir el recetario: ${error instanceof SyntaxError ? "el archivo no es JSON" : error.message}`);
+      toast(`No se pudo leer el archivo, no cambió nada: ${error instanceof SyntaxError ? "no es JSON" : error.message}`);
     }
+  };
+  const chooseIntake = (index, choice) => setIntake((current) => ({ ...current, entries: current.entries.map((entry, at) => (at === index ? { ...entry, choice } : entry)) }));
+  const confirmIntake = () => {
+    const result = applyRecipeIntake(recipes, intake, uid);
+    setRecipes(result.recipes);
+    toast(`Recetas: ${plural(result.added, "nueva", "nuevas")}, ${plural(result.updated, "reemplazada", "reemplazadas")}, ${plural(result.removed, "retirada", "retiradas")}, ${plural(result.skipped, "sin cambios", "sin cambios")}`);
+    setIntake(null); setOpen(null);
   };
   const pickRecipeTab = (next) => setRecipeFilter((current) => ({ ...current, tab: next, group: "todos" }));
   const saveRoutine = (data) => {
@@ -558,7 +751,9 @@ export default function LibraryScreen({ foods, setFoods, recipes, setRecipes, ro
     if (!open) return null;
     const isNew = open === "nuevo";
     if (tab === "mis") return <FoodDetail food={isNew ? null : foods.find((f) => f.id === open)} onSave={saveFood} onDelete={(id) => { setFoods((c) => removeRecordById(c, id)); setOpen(null); }} onClose={() => setOpen(null)} />;
-    if (tab === "recetas") return <RecipeDetail recipe={isNew ? null : recipes.find((r) => r.id === open)} foods={foods} onSave={(data) => saveRecipe(data, !data.name)} onDelete={(id) => { setRecipes((c) => removeRecordById(c, id)); setOpen(null); }} onClose={() => setOpen(null)} />;
+    if (tab === "recetas" && open === "pegar") return <PastePanel foods={foods} onReview={reviewIntake} onClose={() => setOpen(null)} />;
+    if (tab === "recetas" && open === "revisar") return intake ? <ReviewPanel plan={intake} onChoose={chooseIntake} onConfirm={confirmIntake} onClose={() => { setIntake(null); setOpen(null); }} /> : null;
+    if (tab === "recetas") return <RecipeDetail recipe={isNew ? null : recipes.find((r) => r.id === open) || null} foods={foods} onSave={saveRecipe} onDelete={(id) => { setRecipes((c) => removeRecordById(c, id)); setOpen(null); }} onClose={() => setOpen(null)} />;
     if (tab === "rutinas") return <RoutineDetail routine={isNew ? null : routines.find((r) => r.id === open)} onSave={saveRoutine} onDelete={(id) => { setRoutines((c) => c.filter((r) => r.id !== id)); setOpen(null); }} onClose={() => setOpen(null)} />;
     return null;
   })();
@@ -571,7 +766,14 @@ export default function LibraryScreen({ foods, setFoods, recipes, setRecipes, ro
           <span className="sub">{plural(foods.length, "alimento", "alimentos")} · {plural(recipes.length, "receta", "recetas")} · {plural(routines.length, "rutina", "rutinas")}</span>
         </div>
         {tab !== "catalogo" && (
-          <button className="ft-dc-btn" onClick={() => setOpen("nuevo")}>{NEW_LABEL[tab]}</button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+            <button className="ft-dc-btn" onClick={() => setOpen("nuevo")}>{NEW_LABEL[tab]}</button>
+            {/* 012 FR-008: añadir recetas desde arriba: escribir, pegar o subir. */}
+            {tab === "recetas" && <button className="ft-dc-btn ghost" onClick={() => setOpen("pegar")}>Pegar recetas</button>}
+            {tab === "recetas" && <button className="ft-dc-btn ghost" onClick={() => fileInput.current?.click()}>Desde un archivo</button>}
+            {tab === "recetas" && <input ref={fileInput} type="file" accept="application/json,.json" hidden aria-label="Archivo de recetario"
+              onChange={(e) => { importRecipeBook(e.target.files?.[0]); e.target.value = ""; }} />}
+          </div>
         )}
       </div>
 
@@ -668,10 +870,12 @@ export default function LibraryScreen({ foods, setFoods, recipes, setRecipes, ro
               ? <div className="ft-dc-empty">{recipes.length === 0 ? "Sin recetas. Junta varios alimentos en un plato y se registra de un toque." : "Nada coincide con la búsqueda o los filtros."}</div>
               : shownRecipes.map((recipe) => {
                 const macros = recipeMacros(recipe);
+                // 012 FR-006: sin rinde no hay kcal por porción, solo el total.
+                const mark = `${macros.status === "parcial" ? " (parcial)" : ""}${macros.estimated ? " · estimado" : ""}`;
                 const kcal = macros.status === "sin_macros" ? MACRO_STATUS_LABEL.sin_macros
-                  : `${Math.round(macros.perServing.kcal)} kcal/porción${macros.status === "parcial" ? " (parcial)" : ""}${macros.estimated ? " · estimado" : ""}`;
+                  : macros.perServing ? `${Math.round(macros.perServing.kcal)} kcal/porción${mark}` : `${Math.round(macros.total.kcal).toLocaleString("es-ES")} kcal en total${mark}`;
                 return <Item key={recipe.id} title={recipe.name}
-                  meta={[plural(recipe.servings, "porción", "porciones"), kcal, recipe.group || recipe.tab, recipe.plan].filter(Boolean).join(" · ")}
+                  meta={[hasYield(recipe) ? plural(recipe.servings, "porción", "porciones") : "falta el rinde", kcal, recipe.group || recipe.tab, recipe.plan].filter(Boolean).join(" · ")}
                   selected={open === recipe.id} onClick={() => setOpen(recipe.id)} />;
               }))}
 
@@ -683,17 +887,6 @@ export default function LibraryScreen({ foods, setFoods, recipes, setRecipes, ro
                   selected={open === routine.id} onClick={() => setOpen(routine.id)} />
               )))}
           </div>
-
-          {tab === "recetas" && (
-            <>
-              <button className="ft-dc-quiet" onClick={() => fileInput.current?.click()} style={{ cursor: "pointer" }}>
-                <span style={{ flex: 1 }}>Añadir recetas desde un archivo (.json). No borra ni cambia las que ya tienes; las repetidas se completan.</span>
-                <span style={{ fontFamily: "'IBM Plex Mono'", fontSize: 13 }}>›</span>
-              </button>
-              <input ref={fileInput} type="file" accept="application/json,.json" hidden aria-label="Archivo de recetario"
-                onChange={(e) => { importRecipeBook(e.target.files?.[0]); e.target.value = ""; }} />
-            </>
-          )}
 
           {tab === "rutinas" && (
             <button className="ft-dc-quiet" onClick={loadTemplates} style={{ cursor: "pointer" }}>

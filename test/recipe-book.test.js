@@ -74,7 +74,8 @@ test('011 FR-006 importar valida el archivo antes de tocar nada',()=>{
  assert.equal(ok.length,1);const [r]=ok;
  assert.equal(r.name,'Torta');assert.equal(r.servings,8);assert.equal(r.tab,'Horneado dulce');assert.equal(r.group,undefined,'grupo de otra pestaña se descarta');
  assert.equal(r.mine,true);assert.deepEqual(r.steps,['Mezclar']);assert.equal(r.extra,undefined);assert.equal(r.ingredients[1].free,true);assert.equal(r.items[0].estimated,true);
- assert.deepEqual(validateRecipeBook([{name:'X',plan:'Inventado',tab:'Nada'}])[0],{name:'X',servings:1,items:[],ingredients:[],steps:[]});
+ // 012 FR-010: sin rinde la receta queda con el rinde desconocido (antes se ponía 1).
+ assert.deepEqual(validateRecipeBook([{name:'X',plan:'Inventado',tab:'Nada'}])[0],{name:'X',items:[],ingredients:[],steps:[]});
  for(const bad of [null,{},'texto',[{}],[{name:'A',servings:0}],[{name:'A',items:[{name:'B',grams:-1,kcal:0,protein:0,carbs:0,fat:0}]}],[{name:'A',items:[{name:'B',grams:10,kcal:'x',protein:0,carbs:0,fat:0}]}],[{name:'A',ingredients:[{text:''}]}]])
   assert.throws(()=>validateRecipeBook(bad),Error);
  assert.throws(()=>validateRecipeBook(Array.from({length:2001},(_,i)=>({name:'r'+i}))),/demasiadas/);

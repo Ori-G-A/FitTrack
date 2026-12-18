@@ -24,6 +24,16 @@ const fromFood = (food, mio) => {
 };
 const fromRecipe = (recipe) => {
   const total = recipe.items.reduce(add, empty());
+  // 012 FR-007: sin rinde, 1 porcion es la receta entera y se registra una
+  // fraccion de ella (Nutricion divide por servings || 1).
+  const known = recipe.servings != null && recipe.servings !== "" && Number.isFinite(Number(recipe.servings));
+  if (!known) {
+    return {
+      key: `r-${recipe.id}`, name: recipe.name, unit: "porc.", step: 0.25, base: 1, per: times(total, 100),
+      recipe, atajos: [0.25, 0.5, 1],
+      line: `sin rinde · 1 porc. = la receta entera · ${recipe.items.length} ingredientes · ${kcalFmt(total.kcal)} kcal`,
+    };
+  }
   const perServing = times(total, 1 / (recipe.servings || 1));
   return {
     key: `r-${recipe.id}`, name: recipe.name, unit: "porc.", step: 0.5, base: 1, per: times(perServing, 100),
