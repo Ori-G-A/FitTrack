@@ -1,6 +1,6 @@
 # Spec 012 — forma del recetario: ingredientes, rinde, entrada y lectura
 
-Estado: BORRADOR para revisión de la propietaria. Fecha: 2026-12-18 (Bogotá).
+Estado: APROBADA por la propietaria el 2026-12-18 («Aprobar la spec»). Fecha: 2026-12-18 (Bogotá).
 Propietaria: usuaria del proyecto. Gobierno: [constitución 1.0.3](../../.specify/memory/constitution.md).
 Rama: `claude/project-thread-ksfpat`. Base: `5a631ac` (main con 011 fusionada).
 Antecedente: [spec 011](../011-recetario/spec.md). Esta spec cambia la forma de
@@ -170,16 +170,31 @@ se sabe cuánto rinde; y ninguna receta pide los mismos ingredientes dos veces.
 ## Pruebas
 
 - `test/recipe-intake.test.js`: FR-009–FR-013 (módulo puro de entrada y revisión).
-- `test/recipe-book.test.js`: FR-001–FR-007 (lista única, rinde, Nutrición).
-- `test/recipe-library.test.js`: FR-008 y FR-014 (montaje jsdom de Bibliotecas).
+- `test/recipe-form.test.js`: FR-001–FR-007 (lista única, rinde, Nutrición).
+- `test/recipe-library.test.js`: FR-001–FR-004, FR-006, FR-008, FR-010–FR-014
+  (montaje jsdom de Bibliotecas).
 - `test/recipe-pins.test.js`: FR-015.
 - Las pruebas de 011 que fijan el comportamiento reemplazado (dos listas,
   `servings` obligatorio en importación, importación solo aditiva, fila al final)
   se cambian citando el FR de 012 correspondiente; ninguna otra aserción cambia.
+- Evidencia de rojo previo: `evidence/red-before.txt`.
 
-## Preguntas abiertas
+## Aclaraciones
 
-- [NEEDS CLARIFICATION] ¿La fracción por defecto al registrar una receta sin
-  rinde es la receta entera (1) o la mitad (½)? Propuesta: 1.
-- [NEEDS CLARIFICATION] En una receta distinta con el mismo nombre, ¿la elección
-  por defecto en la revisión es «conservar la mía»? Propuesta: sí.
+- 2026-12-18, aprobadas con la spec: la fracción por defecto al registrar una
+  receta sin rinde es la receta entera (1), con atajos ¼, ½ y 1; en una receta
+  distinta con el mismo nombre la elección por defecto es «conservar la mía».
+- 2026-12-18, implementación (FR-008): la prueba fijada de navegador de 004
+  exige un botón «Nueva receta» en la cabecera, así que «Añadir» son tres botones
+  juntos arriba: «Nueva receta» (escribir), «Pegar recetas» y «Desde un archivo».
+- 2026-12-18, implementación (FR-014): una receta armada solo con tus alimentos
+  (sin pasos y con cada ingrediente enlazado a macros) abre con su lista de
+  ingredientes en edición, como abría antes, porque la prueba fijada de 004 la
+  edita al abrirla. Las demás abren para leer.
+- 2026-12-18, implementación (FR-011): la revisión trae un selector «Para todas
+  las distintas» además del de cada receta, porque un recetario que ya estaba
+  cargado con el rinde por defecto de 011 llega casi entero como «distinta».
+- 2026-12-18, implementación (FR-015): `src/recipe-intake.js` se añade a la
+  lista de archivos nuevos del registro de 011 (`scripts/recipe-pin-amendments.js`);
+  el registro sigue nombrando la spec 011 y su FR-014, y ningún otro archivo de
+  `src/` cambia (Nutrición no se toca: ya divide por `servings || 1`).

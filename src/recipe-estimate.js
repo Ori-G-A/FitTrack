@@ -199,6 +199,44 @@ export function toBaseAmount(qty, unit, food) {
   }
 }
 
+// Macros estimados de una linea ya separada, contra un alimento dado.
+function itemFor(food, parsed, id, source) {
+  const amount = toBaseAmount(parsed.qty, parsed.unit, food);
+  if (!food || amount == null || !(amount > 0)) return null;
+  const factor = amount / 100;
+  const per = (key) => (Number.isFinite(Number(food[key])) ? Number(food[key]) : 0);
+  return {
+    id, name: food.name, grams: round1(amount), unit: food.unit === "ml" ? "ml" : "g",
+    kcal: round1(per("kcal") * factor), protein: round1(per("protein") * factor), carbs: round1(per("carbs") * factor), fat: round1(per("fat") * factor),
+    per100: { kcal: per("kcal"), protein: per("protein"), carbs: per("carbs"), fat: per("fat") },
+    estimated: true, source,
+  };
+}
+
+// Tu alimento de la biblioteca cuyo nombre aparece en la linea, el mas largo.
+function matchOwnFood(name, foods) {
+  const hay = words(String(name || "").replace(/\([^)]*\)/g, ""));
+  return (foods || [])
+    .filter((food) => food && food.name)
+    .map((food) => [words(food.name.replace(/\([^)]*\)/g, "")), food])
+    .filter(([phrase]) => phrase.length > 0 && containsPhrase(hay, phrase))
+    .sort((a, b) => b[0].length - a[0].length)[0]?.[1] || null;
+}
+
+// 012 FR-003: una linea escrita se convierte en linea de la lista con su
+// propuesta de macros: primero tus alimentos, luego el catalogo y la tabla de
+// referencia. Lo que no se reconoce queda sin macros, nunca se inventa.
+export function estimateLine(text, foods = [], id = "l") {
+  const raw = String(text || "").trim();
+  const parsed = parseIngredientLine(raw);
+  const line = { id, text: raw, qty: parsed.qty, unit: parsed.unit, name: parsed.name };
+  if (isFreeIngredient(parsed.name)) return { ...line, free: true, item: null };
+  const own = matchOwnFood(parsed.name, foods);
+  const item = (own && itemFor(own, parsed, `e-${id}`, "mis alimentos"))
+    || (() => { const food = matchFood(parsed.name); return food ? itemFor(food, parsed, `e-${id}`, food.source) : null; })();
+  return { ...line, item };
+}
+
 // Convierte las lineas de una receta en ingredientes de texto y, donde se pudo
 // estimar, en ingredientes con macros enlazados a ellos.
 export function estimateIngredients(lines) {
