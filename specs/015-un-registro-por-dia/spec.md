@@ -1,6 +1,6 @@
 # Spec 015 — Diario y Métricas: un solo registro por día
 
-Estado: BORRADOR, pendiente de aprobación de la propietaria. Fecha: 2026-12-19 (Bogotá).
+Estado: APROBADA por la propietaria el 2026-12-19 («Aprobar»). Fecha: 2026-12-19 (Bogotá).
 Propietaria: usuaria del proyecto. Gobierno: [constitución 1.0.3](../../.specify/memory/constitution.md).
 Rama: `claude/015-diario-metricas`. Base: `33ade92` (main con 014 fusionada).
 Tercera etapa del arreglo de fallas. La propietaria pidió hacerla aunque hoy no
