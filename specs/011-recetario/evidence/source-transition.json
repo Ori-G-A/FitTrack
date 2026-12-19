@@ -5,7 +5,7 @@
   ],
   "baseCommit": "e427682",
   "before": "d98481bc21caa1ade1675c38fef36c33f0a74ff2ab7a1db94d301a4d3388a38e",
-  "after": "3ba5f15edb67c91be0b5a29a861e7328cb93bbb112116e5bd0b750746143f556",
+  "after": "f3001c51342f4a9e141402b5ff9d6e40f35e12ecfd0bdff0ebaddd16a987a08d",
   "files": [
     {
       "file": "src/DiarioScreen.jsx",
@@ -16,6 +16,16 @@
       "file": "src/LibraryScreen.jsx",
       "before": "9a21107c85558b75ca5fa8e191e414e1c3df7869325eb2161fac9bf9c11d75eb",
       "after": "2a39b48e3c8bfc643c1401de616ce92d042011ef4fe84b1d939b3b7f6e6bb397"
+    },
+    {
+      "file": "src/SessionScreen.jsx",
+      "before": "3d0ff55ac8134d70e0dcb7090997644131ead22267b00aa3ceffc75c401e3077",
+      "after": "72fbcc3b565da6679f5fe1e95caa067f4bf34c30cd3720037093d353b594e92c"
+    },
+    {
+      "file": "src/TrainingScreen.jsx",
+      "before": "959083339b43d688ce35fb4003182ee7d61176ef208f5a92fa02b6d7c687a510",
+      "after": "85e1689e5b2199bd985f6b5afd0fe92b328a17add93ea28d739466ac85a2c35a"
     },
     {
       "file": "src/nutrition-model.js",
@@ -36,6 +46,11 @@
       "file": "src/recipe-intake.js",
       "before": null,
       "after": "5b8eacfe5bca6401c5adda9dcc666c445d84b1fd4cbd96e77e06fddcbe78bb26"
+    },
+    {
+      "file": "src/use-training-timer.js",
+      "before": "a0f38d1c2ddc4ca7f8def29a4ba8c7e5e457e47ac25c5b2a8a7d0bea83b8acbf",
+      "after": "331c7f59e8f5815cbe8f11e024a7142be9db461e42737a349ea42c6684ccfd85"
     }
   ]
 }

@@ -1,0 +1,22 @@
+{
+ "id": "PIN-014-007",
+ "file": "test/delete-state-trace.test.js",
+ "spec": "014-reloj-entrenar",
+ "references": [
+  "FR-005"
+ ],
+ "baseCommit": "6d40d14",
+ "before": "a28e64e59749072972191efb07accf56aafe14dc1b9346a19e2985b6a820d84e",
+ "after": "2951a161cf5e35c0dff723305be6c03e8bf86f1084053c90d181cd4bedce0cde",
+ "edits": [
+  [
+   "import {contractIds} from '../scripts/sdd-contract.js';\n",
+   "import {contractIds} from '../scripts/sdd-contract.js';\nimport {laterAmendedPins} from '../scripts/later-pin-amendments.js';\n"
+  ],
+  [
+   " assert.deepEqual(verifyDeletePins(),{historicalIntact:101,amended:7,newIntact:7,newAmended:1});\n",
+   " // 014 FR-005: las firmas 008 intactas que el registro posterior enmienda pasan a contarse como enmendadas.\n const baseline008=JSON.parse(readFileSync('specs/008-borrado-fiable/evidence/baseline.json')),laterOld=laterAmendedPins(baseline008.previousPins),laterNew=laterAmendedPins(baseline008.pins);\n assert.deepEqual(verifyDeletePins(),{historicalIntact:101-laterOld,amended:7+laterOld,newIntact:7-laterNew,newAmended:1+laterNew});\n"
+  ]
+ ],
+ "unrelatedAssertionsChanged": false
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-// Los efectos conservan las dependencias y la carrera de carga AS-IS (TRAIN-001).
+// 014 FR-004: la carga descarta la respuesta si cambió el usuario o se desmontó.
 // Los puertos se componen en la pantalla y permanecen estables durante el montaje.
 export function useTrainingTimer(userId, { loadKey, saveKey, now, setInterval, clearInterval, logError }) {
   // timer
@@ -10,9 +10,11 @@ export function useTrainingTimer(userId, { loadKey, saveKey, now, setInterval, c
   // navegador pausa setInterval) no hace que el tiempo registrado quede por detrás.
   const runRef = useRef({ startedAt: null, baseSec: 0 });
   useEffect(() => {
+    let active = true;
     (async () => {
       try {
         const t = await loadKey(userId, "timer", { running: false, baseSec: 0, startedAt: null });
+        if (!active) return;
         if (t.running && t.startedAt) {
           runRef.current = { startedAt: t.startedAt, baseSec: t.baseSec || 0 };
           setTSec(runRef.current.baseSec + Math.floor((now() - runRef.current.startedAt) / 1000));
@@ -20,7 +22,7 @@ export function useTrainingTimer(userId, { loadKey, saveKey, now, setInterval, c
         } else { runRef.current = { startedAt: null, baseSec: t.baseSec || 0 }; setTSec(t.baseSec || 0); }
       } catch (error) { logError("loadTimer", error); }
     })();
-    return () => clearInterval(tRef.current);
+    return () => { active = false; clearInterval(tRef.current); };
   }, [userId]);
   useEffect(() => {
     if (!tRun) { clearInterval(tRef.current); return; }

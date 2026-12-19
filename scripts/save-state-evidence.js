@@ -1,4 +1,5 @@
 import {approvedBodyInputPinHash} from './body-inputs-pin-amendments.js';
+import {approvedLaterPinHash} from './later-pin-amendments.js';
 import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
@@ -12,7 +13,9 @@ export function readBrowser(file){const text=readFileSync(file,'utf8');return JS
 export function browserCases(json){const out=[];function visit(suites){for(const s of suites||[]){for(const spec of s.specs||[])for(const t of spec.tests)out.push({name:spec.title,results:t.results});visit(s.suites);}}visit(json.suites);return out;}
 export function verifySaveStatePins(){const b=JSON.parse(readFileSync(directory+'baseline.json'));for(const pin of b.pins)assert.equal(digest(pin.file),approvedBodyInputPinHash(pin.file,approvedClockPinHash(pin.file,pin.sha256)),pin.file);return b.pins.length;}
 export function markRows(ids){const file='specs/007-guardado-fiable/traceability.json',m=JSON.parse(readFileSync(file));for(const row of m.requirements)if(ids.includes(row.id)){row.status='complete';row.tests=row.plannedTests;}writeFileSync(file,JSON.stringify(m,null,2)+'\n');}
-export function approvedSavePinHash(file,originalHash){
+// 014 FR-005: el registro de enmiendas posteriores se consulta en último lugar.
+export function approvedSavePinHash(file,originalHash){return approvedLaterPinHash(file,approvedSavePinHash007(file,originalHash));}
+function approvedSavePinHash007(file,originalHash){
  const allowed=[['PIN-007-001','test/data-sync.test.js',3],['PIN-007-003','test-support/interface-cases.js',3],['PIN-007-005','test/body-compatibility.test.js',3],['PIN-007-002','test-support/interface-cases.js',3],['PIN-007-006','browser-tests/interface.spec.js',1]];
  let expected=originalHash;
  for(const [id,target,tests] of allowed){const path=directory+id.toLowerCase()+'.json';if(file!==target||!existsSync(path))continue;

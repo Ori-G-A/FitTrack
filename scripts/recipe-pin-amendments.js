@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {approvedLaterPinHash} from './later-pin-amendments.js';
 
 // Spec 011 (FR-014): registra la transición de fuente del recetario sobre el
 // estado final de 010 sin relajar las verificaciones congeladas de 009 y 010.
@@ -15,7 +16,8 @@ export const recipeBaseCommit='e427682';
 export const recipeBaseSourceHash='d98481bc21caa1ade1675c38fef36c33f0a74ff2ab7a1db94d301a4d3388a38e';
 // 013 FR-003: quitar el botón «Registrar» de la cabecera del Diario se registra
 // con el mismo mecanismo; su original de 010 queda archivado.
-export const recipeSourceChanged=['src/DiarioScreen.jsx','src/LibraryScreen.jsx','src/nutrition-model.js'];
+// 014 FR-005: el reloj de Entrenar (sesión guiada, pantalla y cronómetro) también.
+export const recipeSourceChanged=['src/DiarioScreen.jsx','src/LibraryScreen.jsx','src/SessionScreen.jsx','src/TrainingScreen.jsx','src/nutrition-model.js','src/use-training-timer.js'];
 // 012 FR-015: la entrada de recetas (src/recipe-intake.js) se registra con el
 // mismo mecanismo de 011, sin abrir ningún otro archivo de src/.
 export const recipeSourceAdded=['src/recipe-book.js','src/recipe-estimate.js','src/recipe-intake.js'];
@@ -63,7 +65,9 @@ export function validateRecipePinAmendment(amendment,expected,original){
  return amendment.after;
 }
 
-export function approvedRecipePinHash(file,expected){
+// 014 FR-005: el registro de enmiendas posteriores se consulta en último lugar.
+export function approvedRecipePinHash(file,expected){return approvedLaterPinHash(file,approvedRecipePinHash011(file,expected));}
+function approvedRecipePinHash011(file,expected){
  const target=recipePinTargets.find(t=>t.file===file);if(!target)return expected;
  const path=recipeDirectory+target.id.toLowerCase()+'.json';if(!existsSync(path))return expected;
  return validateRecipePinAmendment(json(path),expected,readFileSync(recipeOriginalFile(file),'utf8'));
@@ -103,7 +107,7 @@ export function emitRecipeTransition(){
  for(const target of recipePinTargets){
   const original=readFileSync(recipeOriginalFile(target.file),'utf8');assert.equal(recipeDigest(original),target.before,target.file);
   const current=digestFile(target.file),canonical=canonicalRecipeSource(target.file,original);
-  if(current===target.before)writeFileSync(target.file,canonical);else assert.equal(current,recipeDigest(canonical),'enmienda manual en '+target.file);
+  if(current===target.before)writeFileSync(target.file,canonical);else assert.equal(current,approvedLaterPinHash(target.file,recipeDigest(canonical)),'enmienda manual en '+target.file);
   writeFileSync(recipeDirectory+target.id.toLowerCase()+'.json',JSON.stringify({...target,after:recipeDigest(canonical),spec:'011-recetario',references:recipeReferences,unrelatedAssertionsChanged:false},null,2)+'\n');
  }
  const files=[...recipeSourceChanged,...recipeSourceAdded].sort().map(file=>({file,before:recipeSourceChanged.includes(file)?digestFile(recipeOriginalFile(file)):null,after:digestFile(file)}));

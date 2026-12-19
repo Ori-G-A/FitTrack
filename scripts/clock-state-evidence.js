@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {sourceHash,digest} from './save-state-evidence.js';
 import {approvedClockPinHash,clockPinTargets} from './clock-pin-amendments.js';
 import {verifyTrace} from './sdd-trace.js';
+import {laterPinTargets} from './later-pin-amendments.js';
 
 export const clockDirectory='specs/009-reloj-pruebas/evidence/';
 export const mutationCaseName='reloj009 reintroduccion del patron original detecta tres montajes';
@@ -17,7 +18,7 @@ export function verificationHash(){const hash=createHash('sha256');for(const fil
 export function verifyClockPins(){
  const baseline=JSON.parse(readFileSync(clockDirectory+'baseline.json'));assert.equal(baseline.previousPins.length,116);assert.equal(new Set(baseline.previousPins.map(p=>p.file)).size,116);assert.equal(baseline.pins.length,7);
  let amended=0,newAmended=0;
- for(const pin of baseline.previousPins){const actual=digest(pin.file);if(actual!==pin.sha256){amended++;assert([...clockPinTargets,...bodyInputPinTargets].some(t=>t.file===pin.file));}assert.equal(actual,approvedBodyInputPinHash(pin.file,approvedClockPinHash(pin.file,pin.sha256)),pin.file);}
+ for(const pin of baseline.previousPins){const actual=digest(pin.file);if(actual!==pin.sha256){amended++;assert([...clockPinTargets,...bodyInputPinTargets,...laterPinTargets].some(t=>t.file===pin.file));}assert.equal(actual,approvedBodyInputPinHash(pin.file,approvedClockPinHash(pin.file,pin.sha256)),pin.file);}
  for(const pin of baseline.pins){const actual=digest(pin.file);if(actual!==pin.sha256)newAmended++;assert.equal(actual,approvedBodyInputPinHash(pin.file,pin.sha256),pin.file);}
  verifyBodyInputSourceTransition({sourceHash:sourceHash(),verificationHash:verificationHash(),historicalSourceHash:baseline.sourceHash});
  return {previousVerified:116,intact:116-amended,amended,newIntact:7-newAmended,newAmended};

@@ -1,0 +1,23 @@
+{
+ "id": "PIN-014-001",
+ "file": "test/training-guided.test.js",
+ "spec": "014-reloj-entrenar",
+ "references": [
+  "FR-001",
+  "FR-002"
+ ],
+ "baseCommit": "6d40d14",
+ "before": "7fd9241f87316fc9b413595403b2a6a489542029159b072dd6b9e40467354b9b",
+ "after": "49e559dd223c3bd7f50d16cb1f0c4c00a44ef8062cd6155f89c633b14c9d58fc",
+ "edits": [
+  [
+   "  await a.advance(90000,{ticks:false});assert.equal(a.guided.elapsed,0); // TRAIN-002 conserva ticks.\n  await a.advance(30000);await a.button('Salir');assert.equal(a.train.session.durationMin,1);\n",
+   "  await a.advance(90000,{ticks:false});assert.equal(a.guided.elapsed,0);await a.advance(1000);assert.equal(a.guided.elapsed,91); // 014 FR-001: hora real, no ticks.\n  await a.advance(29000);await a.button('Salir');assert.equal(a.train.session.durationMin,3); // 014 FR-002: 1 + 2 min.\n"
+  ],
+  [
+   "  await a.advance(90000);await a.button('Salir');assert.equal(a.train.session.durationMin,2);\n",
+   "  await a.advance(90000);await a.button('Salir');assert.equal(a.train.session.durationMin,5); // 014 FR-002: 3 + 2 min.\n"
+  ]
+ ],
+ "unrelatedAssertionsChanged": false
+}

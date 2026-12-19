@@ -1,0 +1,6 @@
+Rojo previo de 014 — CI del PR #27 sobre fb52797 (pruebas y registro, sin cambio de src/), 2026-12-19.
+Job test-and-build: tests 410, pass 408, fail 2.
+✖ entrenamiento sesion guiada registro correccion y salida — actual 1, esperado 91 (FR-001: el reloj contaba ticks).
+✖ entrenamiento timer persistencia reloj y transiciones — actual 77, esperado 2 (FR-004: la respuesta del usuario anterior sobrescribía).
+Las verificaciones congeladas y test/later-pins.test.js (FR-005) pasan en el mismo commit.
+En 88bac7a falló además borrado008 trazabilidad por el conteo fijo de firmas 008; se corrigió en fb52797 (PIN-014-007).

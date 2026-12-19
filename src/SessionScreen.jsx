@@ -41,10 +41,13 @@ export default function SessionScreen({ exercises, writeExercises, onExit, lastP
   const [editingSetId, setEditingSetId] = useState(null);
   const [draft, setDraft] = useState(null);
   const [elapsed, setElapsed] = useState(0);
+  // 014 FR-001: hora real desde que se abre la sesión. Con el teléfono bloqueado
+  // el navegador frena los intervalos; al volver, el siguiente tick se pone al día.
+  const [openedAt] = useState(() => Date.now());
   const [advice, setAdvice] = useState(null);
 
   useEffect(() => {
-    const timer = setInterval(() => setElapsed((s) => s + 1), 1000);
+    const timer = setInterval(() => setElapsed(Math.max(0, Math.floor((Date.now() - openedAt) / 1000))), 1000);
     return () => clearInterval(timer);
   }, []);
 
