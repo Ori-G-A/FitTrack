@@ -1,0 +1,6 @@
+Rojo previo de 013 — CI del PR #26 sobre a5598c0 (pruebas sin cambio de src/), 2026-12-19.
+Job test-and-build 155866128617: tests 409, pass 408, fail 1.
+✖ 013 FR-001 US1-AS1 la cabecera del Diario no tiene botón Registrar
+  AssertionError: la cabecera todavía muestra Registrar: Registrar, A
+✔ 013 FR-002 US1-AS2 «+ Añadir» abre la hoja y lleva a Entrenar (AS-IS, verde antes del cambio)
+Job rls-and-sdd-002 155866128889: el mismo FR-001 falla (not ok 148); nada más.

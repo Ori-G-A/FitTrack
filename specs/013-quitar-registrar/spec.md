@@ -67,6 +67,6 @@ hoja con entrenar, nutrición, peso, nota y medidas.
 
 | ID | Prueba | Estado |
 | --- | --- | --- |
-| FR-001 / US1-AS1 | test/diario-header.test.js | pendiente |
-| FR-002 / US1-AS2 | test/ui-regressions.test.js, test/diario-header.test.js | pendiente |
-| FR-003 | verificación de pins | pendiente |
+| FR-001 / US1-AS1 | test/diario-header.test.js | rojo previo registrado |
+| FR-002 / US1-AS2 | test/ui-regressions.test.js, test/diario-header.test.js | verde antes y después |
+| FR-003 | test/recipe-pins.test.js | registrada |
