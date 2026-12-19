@@ -4,9 +4,9 @@ import {readFileSync} from 'node:fs';
 import {laterPinTargets,laterReceiptFile,laterOriginalFile,laterDigest,canonicalLaterSource,validateLaterPinAmendment,approvedLaterPinHash} from '../scripts/later-pin-amendments.js';
 
 test('014 FR-005 el registro posterior solo acepta sus enmiendas canónicas',()=>{
- assert.equal(laterPinTargets.length,6);
+ assert.equal(laterPinTargets.length,7);
  for(const target of laterPinTargets){
-  const receipt=JSON.parse(readFileSync(laterReceiptFile(target),'utf8')),original=readFileSync(laterOriginalFile(target.file),'utf8');
+  const receipt=JSON.parse(readFileSync(laterReceiptFile(target),'utf8')),original=readFileSync(laterOriginalFile(target),'utf8');
   assert.equal(validateLaterPinAmendment(receipt,target,original),receipt);
   assert.equal(laterDigest(readFileSync(target.file,'utf8')),receipt.after,target.file);
   assert.equal(approvedLaterPinHash(target.file,receipt.before),receipt.after);

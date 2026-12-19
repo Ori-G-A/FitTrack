@@ -18,10 +18,11 @@ export const laterPinTargets=[
  ['PIN-014-004','scripts/body-inputs-pin-amendments.js','014-reloj-entrenar',['FR-005']],
  ['PIN-014-005','scripts/clock-state-evidence.js','014-reloj-entrenar',['FR-005']],
  ['PIN-014-006','scripts/body-inputs-evidence.js','014-reloj-entrenar',['FR-005']],
+ ['PIN-014-007','test/delete-state-trace.test.js','014-reloj-entrenar',['FR-005']],
 ].map(([id,file,spec,references])=>({id,file,spec,references}));
 
 export const laterDigest=text=>createHash('sha256').update(String(text).replace(/\r\n/g,'\n')).digest('hex');
-export const laterOriginalFile=file=>laterDirectory+'original-files/'+file+'.txt';
+export const laterOriginalFile=target=>laterDirectory+'original-files/'+target.id.toLowerCase()+'/'+target.file+'.txt';
 export const laterReceiptFile=target=>laterDirectory+target.id.toLowerCase()+'.json';
 
 // Aplica las ediciones del recibo al original: cada ancla debe aparecer una vez.
@@ -45,11 +46,23 @@ export function validateLaterPinAmendment(receipt,target,original){
  return receipt;
 }
 
-// Devuelve la firma aprobada tras 014, o la esperada sin cambios.
+// Devuelve la firma aprobada tras las enmiendas posteriores, o la esperada sin
+// cambios. Un archivo puede tener varias enmiendas en orden: cada una parte de
+// la firma que dejó la anterior.
 export function approvedLaterPinHash(file,expected){
- const target=laterPinTargets.find(t=>t.file===file);if(!target)return expected;
- const path=laterReceiptFile(target);if(!existsSync(path))return expected;
- const receipt=JSON.parse(readFileSync(path,'utf8'));
- if(expected!==receipt.before)return expected;
- return validateLaterPinAmendment(receipt,target,readFileSync(laterOriginalFile(file),'utf8')).after;
+ for(const target of laterPinTargets){
+  if(target.file!==file)continue;
+  const path=laterReceiptFile(target);if(!existsSync(path))continue;
+  const receipt=JSON.parse(readFileSync(path,'utf8'));
+  if(expected!==receipt.before)continue;
+  expected=validateLaterPinAmendment(receipt,target,readFileSync(laterOriginalFile(target),'utf8')).after;
+ }
+ return expected;
+}
+
+// Cuántas firmas de una lista estaban intactas y pasan a enmendadas por este
+// registro: las que coinciden con el `before` de la primera enmienda del archivo.
+export function laterAmendedPins(pins){
+ return pins.filter(pin=>{const first=laterPinTargets.find(t=>t.file===pin.file&&existsSync(laterReceiptFile(t)));
+  return first&&JSON.parse(readFileSync(laterReceiptFile(first),'utf8')).before===pin.sha256;}).length;
 }

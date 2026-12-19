@@ -89,8 +89,10 @@ Se mide así: una sesión guiada de 40 minutos con la pantalla bloqueada guarda
   original archivado, transformación canónica por anclas únicas y recibo con
   spec y FR; cualquier otro cambio de un archivo fijado sigue fallando. Las
   verificaciones que se tocan para consultarlo se registran en el mismo
-  registro. Así las etapas siguientes registran sus pruebas fijadas sin
-  relajar nada.
+  registro, igual que `test/delete-state-trace.test.js`, que fijaba el número
+  exacto de firmas 008 enmendadas y ahora suma las que enmienda el registro.
+  Un archivo puede recibir varias enmiendas en orden. Así las etapas
+  siguientes registran sus pruebas fijadas sin relajar nada.
 
 ## Exclusiones
 
