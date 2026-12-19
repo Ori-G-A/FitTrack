@@ -1,0 +1,22 @@
+{
+ "id": "PIN-014-006",
+ "file": "scripts/body-inputs-evidence.js",
+ "spec": "014-reloj-entrenar",
+ "references": [
+  "FR-005"
+ ],
+ "baseCommit": "6d40d14",
+ "before": "74c98e953885b6b864103475cd30eaf98dfc02d5e6dc36d02f3828ebac5b6c6e",
+ "after": "df7aa29f833fadb4b0adb746b024290db217424c3c8dd505ff435b0b1e2e9a09",
+ "edits": [
+  [
+   "import {verifyTrace} from './sdd-trace.js';\n",
+   "import {verifyTrace} from './sdd-trace.js';\nimport {laterPinTargets} from './later-pin-amendments.js';\n"
+  ],
+  [
+   "assert(bodyInputPinTargets.some(t=>t.file===pin.file));",
+   "assert([...bodyInputPinTargets,...laterPinTargets].some(t=>t.file===pin.file));"
+  ]
+ ],
+ "unrelatedAssertionsChanged": false
+}

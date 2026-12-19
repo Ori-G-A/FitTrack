@@ -25,7 +25,7 @@ test('entrenamiento timer persistencia reloj y transiciones',async()=>{
  try{
   await race.call(race.state.setUserId,'other');await waitFor(()=>race.train.tSec===2);
   release({data:{value:{running:false,baseSec:77,startedAt:null}},error:null});
-  await waitFor(()=>race.train.tSec===77); // TRAIN-001 observado: respuesta previa sobrescribe timer del nuevo usuario.
+  await race.flush();await race.flush();assert.equal(race.train.tSec,2); // 014 FR-004: la respuesta del usuario anterior se descarta.
  }finally{race.close();}
  const failed=await mountTraining({}, {onRead:()=>({data:null,error:{message:'fallo timer'}})});
  try{await waitFor(()=>failed.loggedErrors.length>0);assert.equal(failed.train.tSec,0);}finally{failed.close();}

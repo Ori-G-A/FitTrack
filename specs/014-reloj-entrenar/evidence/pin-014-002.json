@@ -1,0 +1,18 @@
+{
+ "id": "PIN-014-002",
+ "file": "test/training-timer.test.js",
+ "spec": "014-reloj-entrenar",
+ "references": [
+  "FR-004"
+ ],
+ "baseCommit": "6d40d14",
+ "before": "43290d78000726ef3d9866b285aa80e8dd36fd4bf421a26f286f00fc3fafdb8e",
+ "after": "0fff069ee639b361901c4c676e4668dc66a1bc16d53d0e16c184016fb994003e",
+ "edits": [
+  [
+   "  await waitFor(()=>race.train.tSec===77); // TRAIN-001 observado: respuesta previa sobrescribe timer del nuevo usuario.\n",
+   "  await race.flush();await race.flush();assert.equal(race.train.tSec,2); // 014 FR-004: la respuesta del usuario anterior se descarta.\n"
+  ]
+ ],
+ "unrelatedAssertionsChanged": false
+}

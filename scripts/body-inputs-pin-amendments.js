@@ -1,4 +1,5 @@
 import {recipeSourceView} from './recipe-pin-amendments.js';
+import {approvedLaterPinHash} from './later-pin-amendments.js';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -74,7 +75,9 @@ export function validateBodyInputTargetedReceipt(report){
  return report;
 }
 
-export function approvedBodyInputPinHash(file,expected){
+// 014 FR-005: el registro de enmiendas posteriores se consulta en último lugar.
+export function approvedBodyInputPinHash(file,expected){return approvedLaterPinHash(file,approvedBodyInputPinHash010(file,expected));}
+function approvedBodyInputPinHash010(file,expected){
  const target=bodyInputPinTargets.find(p=>p.file===file);if(!target)return expected;
  const path=bodyInputDirectory+target.id.toLowerCase()+'.json';if(!existsSync(path))return expected;
  const amendment=json(path),baseline=json(bodyInputDirectory+'baseline.json');

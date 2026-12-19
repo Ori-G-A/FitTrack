@@ -1,6 +1,6 @@
 # Spec 014 — reloj de Entrenar: sesión guiada con el teléfono bloqueado y una sola regla de duración
 
-Estado: BORRADOR, pendiente de aprobación de la propietaria. Fecha: 2026-12-19 (Bogotá).
+Estado: APROBADA por la propietaria el 2026-12-19 («Sumar los minutos», respuesta a la única aclaración). Fecha: 2026-12-19 (Bogotá).
 Propietaria: usuaria del proyecto. Gobierno: [constitución 1.0.3](../../.specify/memory/constitution.md).
 Rama: `claude/014-reloj-entrenar`. Base: `6d40d14` (main con 013 fusionada).
 Segunda etapa del arreglo de fallas aprobado el 2026-12-19. Cierra TRAIN-001,
@@ -55,8 +55,7 @@ Se mide así: una sesión guiada de 40 minutos con la pantalla bloqueada guarda
 - US2-AS1: Al guardar el cronómetro de Duración, sus minutos se sumarán a la
   duración del día (como hoy).
 - US2-AS2: Al salir de la sesión guiada, sus minutos se sumarán a la duración
-  del día, igual que el cronómetro. [NEEDS CLARIFICATION: sumar (propuesta) o
-  quedarse con el mayor en los dos casos]
+  del día, igual que el cronómetro.
 - US2-AS3: Salir y volver a entrar a la sesión guiada sumará los dos tramos.
 
 ### US3 — el cronómetro es de quien lo usa (P2)
@@ -79,6 +78,20 @@ Se mide así: una sesión guiada de 40 minutos con la pantalla bloqueada guarda
   `src/use-training-timer.js` y de las aserciones fijadas de TRAIN-001/002/003
   solo si están registrados, y seguir rechazando cualquier otro cambio.
 
+## Aclaraciones
+
+- 2026-12-19: la propietaria eligió «Sumar los minutos» para la sesión guiada
+  (US2-AS2, FR-002), frente a «Quedarse con el mayor».
+- 2026-12-19, implementación (FR-005): las dos pruebas de entrenamiento que
+  cambian están fijadas por las verificaciones congeladas de 003 y 007–010. Se
+  añade un registro de enmiendas posteriores (`scripts/later-pin-amendments.js`)
+  que cada verificación consulta en último lugar. Solo acepta archivos con
+  original archivado, transformación canónica por anclas únicas y recibo con
+  spec y FR; cualquier otro cambio de un archivo fijado sigue fallando. Las
+  verificaciones que se tocan para consultarlo se registran en el mismo
+  registro. Así las etapas siguientes registran sus pruebas fijadas sin
+  relajar nada.
+
 ## Exclusiones
 
 - Guardar la duración si la app se cierra dentro de la sesión guiada sin pulsar
@@ -93,5 +106,5 @@ Se mide así: una sesión guiada de 40 minutos con la pantalla bloqueada guarda
   citando FR-001; duración esperada cambiada citando FR-002).
 - `test/training-timer.test.js`: FR-003 y FR-004 (aserción TRAIN-001 cambiada
   citando FR-004).
-- Prueba de registro de fuente y pins: FR-005.
+- `test/later-pins.test.js` y las verificaciones congeladas existentes: FR-005.
 - Evidencia de rojo previo: CI del PR sobre el commit de pruebas.

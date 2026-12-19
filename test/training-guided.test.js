@@ -16,11 +16,11 @@ test('entrenamiento sesion guiada registro correccion y salida',async()=>{
   await a.call(a.guided.setDraft,{reps:8,kg:20,rpe:'8'});await a.call(a.guided.register);
   await a.call(a.guided.addExtraSet);assert.equal(a.state.workouts.at(-1).exercises[1].sets.length,3);
   await a.call(a.guided.goTo,0);assert.equal(a.guided.index,0);
-  await a.advance(90000,{ticks:false});assert.equal(a.guided.elapsed,0); // TRAIN-002 conserva ticks.
-  await a.advance(30000);await a.button('Salir');assert.equal(a.train.session.durationMin,1);
+  await a.advance(90000,{ticks:false});assert.equal(a.guided.elapsed,0);await a.advance(1000);assert.equal(a.guided.elapsed,91); // 014 FR-001: hora real, no ticks.
+  await a.advance(29000);await a.button('Salir');assert.equal(a.train.session.durationMin,3); // 014 FR-002: 1 + 2 min.
   assert.ok(!a.w.document.querySelector('.ft-root').classList.contains('ft-focus'));
   await a.call(a.train.setInSession,true);await waitFor(()=>a.w.document.querySelector('.ft-session'));
-  await a.advance(90000);await a.button('Salir');assert.equal(a.train.session.durationMin,2);
+  await a.advance(90000);await a.button('Salir');assert.equal(a.train.session.durationMin,5); // 014 FR-002: 3 + 2 min.
   assert.equal(a.errors.length,0);
  }finally{a.close();}
  const complete=await mountTraining({workouts:[{id:'w',date:'2026-10-15',exercises:[exercises[0]],durationMin:0,cardio:[]}]});

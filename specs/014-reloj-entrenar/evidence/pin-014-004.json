@@ -1,0 +1,22 @@
+{
+ "id": "PIN-014-004",
+ "file": "scripts/body-inputs-pin-amendments.js",
+ "spec": "014-reloj-entrenar",
+ "references": [
+  "FR-005"
+ ],
+ "baseCommit": "6d40d14",
+ "before": "702d495ea6ae47f14d40b0ee3cbbf7a2834fecfc4c4ba4edd5299c35b63b9f27",
+ "after": "e23f73d374c84c9ec7cfbb5473fe3980f417b6b69204fb4960b21f8104d4bbd6",
+ "edits": [
+  [
+   "import {recipeSourceView} from './recipe-pin-amendments.js';\n",
+   "import {recipeSourceView} from './recipe-pin-amendments.js';\nimport {approvedLaterPinHash} from './later-pin-amendments.js';\n"
+  ],
+  [
+   "export function approvedBodyInputPinHash(file,expected){",
+   "// 014 FR-005: el registro de enmiendas posteriores se consulta en último lugar.\nexport function approvedBodyInputPinHash(file,expected){return approvedLaterPinHash(file,approvedBodyInputPinHash010(file,expected));}\nfunction approvedBodyInputPinHash010(file,expected){"
+  ]
+ ],
+ "unrelatedAssertionsChanged": false
+}

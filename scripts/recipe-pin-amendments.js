@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {approvedLaterPinHash} from './later-pin-amendments.js';
 
 // Spec 011 (FR-014): registra la transición de fuente del recetario sobre el
 // estado final de 010 sin relajar las verificaciones congeladas de 009 y 010.
@@ -63,7 +64,9 @@ export function validateRecipePinAmendment(amendment,expected,original){
  return amendment.after;
 }
 
-export function approvedRecipePinHash(file,expected){
+// 014 FR-005: el registro de enmiendas posteriores se consulta en último lugar.
+export function approvedRecipePinHash(file,expected){return approvedLaterPinHash(file,approvedRecipePinHash011(file,expected));}
+function approvedRecipePinHash011(file,expected){
  const target=recipePinTargets.find(t=>t.file===file);if(!target)return expected;
  const path=recipeDirectory+target.id.toLowerCase()+'.json';if(!existsSync(path))return expected;
  return validateRecipePinAmendment(json(path),expected,readFileSync(recipeOriginalFile(file),'utf8'));
@@ -103,7 +106,7 @@ export function emitRecipeTransition(){
  for(const target of recipePinTargets){
   const original=readFileSync(recipeOriginalFile(target.file),'utf8');assert.equal(recipeDigest(original),target.before,target.file);
   const current=digestFile(target.file),canonical=canonicalRecipeSource(target.file,original);
-  if(current===target.before)writeFileSync(target.file,canonical);else assert.equal(current,recipeDigest(canonical),'enmienda manual en '+target.file);
+  if(current===target.before)writeFileSync(target.file,canonical);else assert.equal(current,approvedLaterPinHash(target.file,recipeDigest(canonical)),'enmienda manual en '+target.file);
   writeFileSync(recipeDirectory+target.id.toLowerCase()+'.json',JSON.stringify({...target,after:recipeDigest(canonical),spec:'011-recetario',references:recipeReferences,unrelatedAssertionsChanged:false},null,2)+'\n');
  }
  const files=[...recipeSourceChanged,...recipeSourceAdded].sort().map(file=>({file,before:recipeSourceChanged.includes(file)?digestFile(recipeOriginalFile(file)):null,after:digestFile(file)}));
