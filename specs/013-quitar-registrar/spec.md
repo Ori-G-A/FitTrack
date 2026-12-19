@@ -1,6 +1,6 @@
 # Spec 013 — quitar el botón «Registrar» de la cabecera del Diario
 
-Estado: BORRADOR, pendiente de aprobación de la propietaria. Fecha: 2026-12-18 (Bogotá).
+Estado: APROBADA por la propietaria el 2026-12-19 («Aprobar»). Fecha: 2026-12-18 (Bogotá).
 Propietaria: usuaria del proyecto. Gobierno: [constitución 1.0.3](../../.specify/memory/constitution.md).
 Rama: `claude/013-quitar-registrar`. Base: `8915592` (main con 012 fusionada).
 Primera etapa del arreglo de fallas pedido el 2026-12-18.
@@ -60,8 +60,8 @@ hoja con entrenar, nutrición, peso, nota y medidas.
 ## Pruebas
 
 - `test/diario-header.test.js`: FR-001 (montaje jsdom del Diario) y FR-002.
-- `test/recipe-pins.test.js` o su equivalente: FR-003.
-- Evidencia de rojo previo: `evidence/red-before.txt`.
+- `test/recipe-pins.test.js`: FR-003.
+- Evidencia de rojo previo: CI del PR sobre el commit de pruebas, resumida en `evidence/red-before.txt`.
 
 ## Trazabilidad
 
