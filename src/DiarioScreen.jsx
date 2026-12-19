@@ -249,7 +249,6 @@ export default function DiarioScreen({ workouts = [], nutrition = [], weights = 
           <span className="sub">{capitalize(new Date(`${today}T00:00:00`).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }))}</span>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <button className="ft-dc-btn" onClick={() => setTab("entrenar")}>Registrar</button>
           <button className="ft-dc-avatar" onClick={() => setTab("cuenta")} title="Tu cuenta" aria-label="Tu cuenta">
             {(userEmail || "?")[0].toUpperCase()}
           </button>
