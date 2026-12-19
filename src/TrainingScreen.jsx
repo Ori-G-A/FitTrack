@@ -135,7 +135,8 @@ export function Train({ workouts, setWorkouts, routines, setRoutines, userId, pe
           writeExercises={(next) => writeSession({ exercises: next })}
           lastPerformance={lastPerformance}
           onExit={(minutes) => {
-            if (minutes > 0 && minutes > (session.durationMin || 0)) writeSession({ durationMin: minutes });
+            // 014 FR-002: la sesión guiada suma sus minutos, igual que el cronómetro.
+            if (minutes > 0) writeSession({ durationMin: (session.durationMin || 0) + minutes });
             setInSession(false);
           }}
         />
