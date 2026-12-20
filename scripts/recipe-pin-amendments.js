@@ -17,10 +17,11 @@ export const recipeBaseSourceHash='d98481bc21caa1ade1675c38fef36c33f0a74ff2ab7a1
 // 013 FR-003: quitar el botón «Registrar» de la cabecera del Diario se registra
 // con el mismo mecanismo; su original de 010 queda archivado.
 // 014 FR-005: el reloj de Entrenar (sesión guiada, pantalla y cronómetro) también.
-export const recipeSourceChanged=['src/DiarioScreen.jsx','src/LibraryScreen.jsx','src/SessionScreen.jsx','src/TrainingScreen.jsx','src/nutrition-model.js','src/use-training-timer.js'];
+// 015 FR-004: un registro por día en Diario y Métricas (FitTrack.jsx y src/day-records.js).
+export const recipeSourceChanged=['src/DiarioScreen.jsx','src/FitTrack.jsx','src/LibraryScreen.jsx','src/SessionScreen.jsx','src/TrainingScreen.jsx','src/nutrition-model.js','src/use-training-timer.js'];
 // 012 FR-015: la entrada de recetas (src/recipe-intake.js) se registra con el
 // mismo mecanismo de 011, sin abrir ningún otro archivo de src/.
-export const recipeSourceAdded=['src/recipe-book.js','src/recipe-estimate.js','src/recipe-intake.js'];
+export const recipeSourceAdded=['src/day-records.js','src/recipe-book.js','src/recipe-estimate.js','src/recipe-intake.js'];
 export const recipePinTargets=[
  ['PIN-011-001','scripts/body-inputs-pin-amendments.js','f15436a84ed005f92a6e9056f6134f0ca6486ed2f3f741abc4cd211037c7dc8c'],
  ['PIN-011-002','scripts/body-inputs-evidence.js','03132e450082179f3b8b7fc870324ce57e11ee2626d2715820f0b73bd718462e'],
