@@ -71,7 +71,7 @@ archivos propios que no cambian cuando solo cambia el código de la app.
 
 | ID | Prueba | Estado |
 | --- | --- | --- |
-| FR-001 | test/load-cache.test.js | pendiente |
-| FR-002 | test/load-cache.test.js, test/security-headers.test.js | pendiente |
-| FR-003 | test/load-cache.test.js, build de CI | pendiente |
+| FR-001 | test/load-cache.test.js | rojo previo registrado |
+| FR-002 | test/load-cache.test.js, test/security-headers.test.js | verde antes y después |
+| FR-003 | test/load-cache.test.js, build de CI | rojo previo registrado |
 | FR-004 | build de CI | pendiente |

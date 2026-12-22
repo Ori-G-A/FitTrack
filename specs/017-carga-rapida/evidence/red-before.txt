@@ -1,0 +1,8 @@
+Rojo previo de 017 (CI del PR 30, job test-and-build 157813997869, commit 523cedf, 2026-12-22 16:13 UTC)
+
+ℹ tests 413 ℹ pass 411 ℹ fail 2 
+
+Fallan solo las dos pruebas [CHANGE] esperadas:
+- 017 FR-001: los archivos con huella de /assets se guardan un año sin revalidar
+- 017 FR-003: React y Supabase van en archivos propios
+017 FR-002 [AS-IS] pasa antes del cambio.
