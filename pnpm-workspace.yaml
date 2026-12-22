@@ -6,3 +6,11 @@ allowBuilds:
 # un sourceMappingURL controlado por el atacante lee archivos .map arbitrarios.
 overrides:
   postcss: ">=8.5.23"
+
+# Spec 018: dependencias transitivas de herramientas de prueba (jsdom y
+# @vitejs/plugin-react) con fallos publicados; ninguna llega a la app publicada.
+# undici <8.12.2 (varias altas: TLS, redirecciones, DoS), parse5 <8.1.1 (alta,
+# DoS) y semver 6 <6.3.2 (media, ReDoS).
+  undici: ">=8.12.2 <9"
+  parse5: ">=8.1.1 <9"
+  "semver@6": "^6.3.2"
