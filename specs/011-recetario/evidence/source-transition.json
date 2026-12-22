@@ -5,7 +5,7 @@
   ],
   "baseCommit": "e427682",
   "before": "d98481bc21caa1ade1675c38fef36c33f0a74ff2ab7a1db94d301a4d3388a38e",
-  "after": "cac8e1e0c57128a2eb9a2628723b42113577fa8817e867f75fc1d03407486671",
+  "after": "c519980118fd2aab5b6298a410c5014f0467b8baeb3e08614a3a001df856bc4b",
   "files": [
     {
       "file": "src/BodyScreen.jsx",
@@ -36,6 +36,11 @@
       "file": "src/TrainingScreen.jsx",
       "before": "959083339b43d688ce35fb4003182ee7d61176ef208f5a92fa02b6d7c687a510",
       "after": "85e1689e5b2199bd985f6b5afd0fe92b328a17add93ea28d739466ac85a2c35a"
+    },
+    {
+      "file": "src/data-sync.js",
+      "before": "f74b05db3c0cb9f119455c9f6c923782c029e12a33158417e7ecf3e9469c7118",
+      "after": "a1500696cfe1dfcde0c2365302a2de59f64b9b96bde5c7ead2ff2016c53ef94e"
     },
     {
       "file": "src/day-records.js",
