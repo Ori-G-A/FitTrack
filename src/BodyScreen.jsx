@@ -81,6 +81,14 @@ export default function BodyScreen({ section: initialSection = "peso", weights, 
   const [wel, setWel] = useState({ sleep: "", restingHr: "", steps: "", energy: 0, notes: "" });
   useEffect(() => { setWel(wellnessDraft(existingWel)); }, [welDate]); // eslint-disable-line
   useEffect(() => { setWellnessErrors({}); }, [welDate]);
+  // 016 FR-001/FR-003: mientras el borrador no se haya editado, sigue lo guardado
+  // para su fecha (llega una sincronización); un borrador escrito no se pisa.
+  const hydratedWel = useRef(null);
+  useEffect(() => {
+    const next = wellnessDraft(existingWel);
+    if (hydratedWel.current === null || JSON.stringify(wel) === JSON.stringify(hydratedWel.current)) setWel(next);
+    hydratedWel.current = next;
+  }, [existingWel]); // eslint-disable-line
   const saveWel = () => {
     const parsed = validateWellnessDraft(wel);
     if (!parsed.valid) { setWellnessErrors(parsed.errors); return; }
@@ -155,6 +163,8 @@ export default function BodyScreen({ section: initialSection = "peso", weights, 
     ...(cycle ? [["checkin", "CHECK-IN", "ciclo · sangrado · flujo · síntomas"]] : []),
   ];
   const [section, setSection] = useState(SECTIONS.some(([id]) => id === initialSection) ? initialSection : "peso");
+  // 016 FR-002: si la sección abierta deja de existir (CHECK-IN sin ciclo), Cuerpo vuelve a PESO.
+  useEffect(() => { if (!SECTIONS.some(([id]) => id === section)) setSection("peso"); }, [cycle, section]); // eslint-disable-line
   const sub = SECTIONS.find(([id]) => id === section)?.[2] || "";
 
   return (

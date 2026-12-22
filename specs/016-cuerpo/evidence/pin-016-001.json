@@ -1,0 +1,22 @@
+{
+ "id": "PIN-016-001",
+ "file": "test/body-routing.test.js",
+ "spec": "016-cuerpo",
+ "references": [
+  "FR-002"
+ ],
+ "baseCommit": "33ade92",
+ "before": "f3e71c1a8f2f3804ed2b373ed9f3b009f530c2ecbf36ff5672f26fd6f52f2561",
+ "after": "6e2a4d65a901aaad08b13dda0536ba0efd4e7288689364595c933f609d2103c3",
+ "edits": [
+  [
+   "await h.call(h.state.setGoals,g=>({...g,sex:'hombre'}));assert.equal(h.b.section,'checkin');",
+   "await h.call(h.state.setGoals,g=>({...g,sex:'hombre'}));assert.equal(h.b.section,'peso'); /* 016 FR-002: CHECK-IN deja de existir y Cuerpo pasa a PESO. */"
+  ],
+  [
+   "assert.equal(h.b.wDate,'2026-10-17');assert.equal(h.b.section,'checkin');await h.call(h.state.setMount",
+   "assert.equal(h.b.wDate,'2026-10-17');assert.equal(h.b.section,'peso');await h.call(h.state.setMount"
+  ]
+ ],
+ "unrelatedAssertionsChanged": false
+}

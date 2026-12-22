@@ -1,0 +1,5 @@
+Rojo previo de 016 — CI del PR #29 sobre 8662eec (pruebas y registro, sin cambio de src/), 2026-12-22.
+Job test-and-build: tests 411, pass 409, fail 2.
+✖ 016 FR-001 FR-003 la nota del día sin tocar se actualiza y la editada se conserva — actual '', esperado 8 (el borrador no seguía lo guardado).
+✖ cuerpo conserva seccion fecha montaje y visibilidad — actual 'checkin', esperado 'peso' (FR-002).
+Las verificaciones congeladas y test/later-pins.test.js pasan en el mismo commit.

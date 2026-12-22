@@ -1,0 +1,18 @@
+{
+ "id": "PIN-016-002",
+ "file": "scripts/body-inputs-pin-amendments.js",
+ "spec": "016-cuerpo",
+ "references": [
+  "FR-004"
+ ],
+ "baseCommit": "33ade92",
+ "before": "e23f73d374c84c9ec7cfbb5473fe3980f417b6b69204fb4960b21f8104d4bbd6",
+ "after": "0db0909dbad45294dabb81c3d35b764d7ec97043c00ec1d0aced43585230c79d",
+ "edits": [
+  [
+   "for(const p of transition.files){assert.equal(p.before,before.get(p.file)||null);assert.equal(p.after,digestFile(p.file));}",
+   "for(const p of transition.files){assert.equal(p.before,before.get(p.file)||null);assert.equal(p.after,viewed(p.file));}"
+  ]
+ ],
+ "unrelatedAssertionsChanged": false
+}
