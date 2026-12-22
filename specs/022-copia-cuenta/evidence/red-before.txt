@@ -1,0 +1,3 @@
+Rojo previo de 022 — local (node --test test/account-backup.test.js, sin dependencias) y CI del PR #32 sobre el commit de pruebas, 2026-12-22.
+Local: tests 3, pass 0, fail 3 — importUserData ignoraba la copia (aplicaba sin descargarla), backupThenDelete y createUserBackup no existían.
+Al implementar se ajustó la prueba de FR-004: el fallo de la copia previa se propaga como error (backupFailed) para que la pantalla de borrado lo muestre, en vez de un aviso aparte; sigue fallando sobre el código original porque la función no existía.

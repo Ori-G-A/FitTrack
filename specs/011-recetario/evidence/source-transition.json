@@ -5,7 +5,7 @@
   ],
   "baseCommit": "e427682",
   "before": "d98481bc21caa1ade1675c38fef36c33f0a74ff2ab7a1db94d301a4d3388a38e",
-  "after": "cac8e1e0c57128a2eb9a2628723b42113577fa8817e867f75fc1d03407486671",
+  "after": "60ff3623bc71a33a6defead3fcd4689b2f61d21a18b44eccb87ff881ded8f1a1",
   "files": [
     {
       "file": "src/BodyScreen.jsx",
@@ -20,7 +20,7 @@
     {
       "file": "src/FitTrack.jsx",
       "before": "27f7e29afbf264c5b65b8af2eb828cc5917f06c35b519dd36a7f4232e3f5cfe8",
-      "after": "5044f0842934472c0d42371b42c142b57e6f806def362604ee4f56bb13bb5b9f"
+      "after": "31a9a1335d1740c7738ff6a074c525fca72ad47a1be4d376fcc2afe9a60ea2f4"
     },
     {
       "file": "src/LibraryScreen.jsx",
@@ -33,9 +33,19 @@
       "after": "72fbcc3b565da6679f5fe1e95caa067f4bf34c30cd3720037093d353b594e92c"
     },
     {
+      "file": "src/SettingsScreen.jsx",
+      "before": "28b2dbf49fad3717f0681b07792764f05398767347d4c3f6f70f5d2e9659c153",
+      "after": "bfecd3bddf9d752ac8ec877a204898e10ea1056259f665bb7797ce1c61f1a0b8"
+    },
+    {
       "file": "src/TrainingScreen.jsx",
       "before": "959083339b43d688ce35fb4003182ee7d61176ef208f5a92fa02b6d7c687a510",
       "after": "85e1689e5b2199bd985f6b5afd0fe92b328a17add93ea28d739466ac85a2c35a"
+    },
+    {
+      "file": "src/app-data-lifecycle.js",
+      "before": "6d6632025a79dce90e777488f9101f23ab2b37454982e708cbc7a5972d05d65c",
+      "after": "b32df815b9d522b86163b692684072ce01afc6a2cfae80ced60fc11778cb2632"
     },
     {
       "file": "src/day-records.js",

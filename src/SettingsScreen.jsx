@@ -45,8 +45,9 @@ export default function SettingsScreen({ section = "todo", goals, setGoals, weig
     setDeleteError("");
     try {
       await deleteAllData();
-    } catch {
-      setDeleteError("No se pudieron eliminar todos los datos");
+    } catch (error) {
+      // 022 FR-004: si falló la copia previa, se dice que no se borró nada.
+      setDeleteError(error?.backupFailed ? error.message : "No se pudieron eliminar todos los datos");
       setDeleteBusy(false);
     }
   };
