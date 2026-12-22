@@ -1,6 +1,6 @@
 # Spec 019 — lo anotado se guarda aunque cierres la app o te quedes sin señal
 
-Estado: BORRADOR, pendiente de aprobación de la propietaria. Fecha: 2026-12-22 (Bogotá).
+Estado: APROBADA por la propietaria el 2026-12-22 («Apruebo la spec»). Fecha: 2026-12-22 (Bogotá).
 Propietaria: usuaria del proyecto. Gobierno: [constitución 1.0.3](../../.specify/memory/constitution.md).
 Rama: `claude/019-guardado-seguro`. Base: `8238520` (main con 015, 016 y 017 fusionadas).
 Tercera mejora de la auditoría interna pedida el 2026-12-22; la lista fue aprobada
