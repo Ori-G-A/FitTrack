@@ -1,6 +1,6 @@
 # Spec 017 — la app abre más rápido sin cambiar nada en pantalla
 
-Estado: BORRADOR, pendiente de aprobación de la propietaria. Fecha: 2026-12-22 (Bogotá).
+Estado: APROBADA por la propietaria el 2026-12-22 («Aprobar»). Fecha: 2026-12-22 (Bogotá).
 Propietaria: usuaria del proyecto. Gobierno: [constitución 1.0.3](../../.specify/memory/constitution.md).
 Rama: `claude/017-carga-rapida`. Base: `33ade92` (main con 014 fusionada).
 Primera mejora de la auditoría interna pedida el 2026-12-22.
