@@ -1,6 +1,6 @@
 # Spec 016 — Cuerpo: nota del día al día y sección que no queda en blanco
 
-Estado: BORRADOR, pendiente de aprobación de la propietaria. Fecha: 2026-12-20 (Bogotá).
+Estado: APROBADA por la propietaria el 2026-12-22 («Apruebo la spec»). Fecha: 2026-12-20 (Bogotá).
 Propietaria: usuaria del proyecto. Gobierno: [constitución 1.0.3](../../.specify/memory/constitution.md).
 Rama: `claude/016-cuerpo`. Base: `33ade92` (main con 014 fusionada; independiente de 015).
 Cuarta etapa del arreglo de fallas («pasamos a cuerpo», 2026-12-19). Trata
@@ -73,3 +73,10 @@ existir.
 - `test/body-routing.test.js` (aserción fijada cambiada citando FR-002): FR-002.
 - `test/later-pins.test.js` y verificaciones congeladas: FR-004.
 - Rojo previo en la CI del PR.
+
+## Aclaraciones
+
+- 2026-12-22, implementación (FR-004): el registro de enmiendas posteriores de
+  014 se generaliza para que cada enmienda guarde su recibo y su original en la
+  carpeta de evidencia de su propia spec y declare su commit base. La enmienda
+  PIN-016-001 cambia dos aserciones de `test/body-routing.test.js` citando FR-002.

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {laterPinTargets,laterReceiptFile,laterOriginalFile,laterDigest,canonicalLaterSource,validateLaterPinAmendment,approvedLaterPinHash} from '../scripts/later-pin-amendments.js';
 
-test('014 FR-005 el registro posterior solo acepta sus enmiendas canónicas',()=>{
- assert.equal(laterPinTargets.length,7);
+test('014 FR-005 016 FR-004 el registro posterior solo acepta sus enmiendas canónicas',()=>{
+ assert.equal(laterPinTargets.length,8);assert.equal(new Set(laterPinTargets.map(t=>t.id)).size,laterPinTargets.length);
  for(const target of laterPinTargets){
   const receipt=JSON.parse(readFileSync(laterReceiptFile(target),'utf8')),original=readFileSync(laterOriginalFile(target),'utf8');
   assert.equal(validateLaterPinAmendment(receipt,target,original),receipt);
