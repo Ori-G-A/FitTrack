@@ -1,6 +1,6 @@
 # Spec 022 — Cuenta: copia automática antes de importar y de borrar
 
-Estado: BORRADOR, pendiente de aprobación de la propietaria. Fecha: 2026-12-22 (Bogotá).
+Estado: APROBADA por la propietaria el 2026-12-22 («Apruebo la spec»). Fecha: 2026-12-22 (Bogotá).
 Propietaria: usuaria del proyecto. Gobierno: [constitución 1.0.3](../../.specify/memory/constitution.md).
 Rama: `claude/022-copia-cuenta`. Base: `52efaee` (main con 015 fusionada).
 Quinta etapa del arreglo de fallas. La propietaria eligió «Copia automática»
