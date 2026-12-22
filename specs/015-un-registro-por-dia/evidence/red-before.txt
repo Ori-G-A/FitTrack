@@ -1,0 +1,4 @@
+Rojo previo de 015 — CI del PR #28 sobre b8e3f6b (pruebas sin cambio de src/), 2026-12-19.
+Job test-and-build: tests 412, pass 410, fail 2.
+✖ 015 FR-001 FR-002 un registro por día conserva el último y no toca la lista — módulo src/day-records.js inexistente.
+✖ 015 FR-001 US1-AS1 US1-AS2 el Diario muestra el último registro del día — la entrada del día mostraba «PESO 70 kg» y «5000 pasos» (primer registro).

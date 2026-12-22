@@ -38,6 +38,7 @@ import {
   useIsMobile, useReveal,
 } from "./EditorialUI.jsx";
 import SettingsScreen from "./SettingsScreen.jsx";
+import { onePerDay } from "./day-records.js";
 import {
   deleteUserPhotos, hydratePhotos, photoForStorage, photosForBackup, refreshPhotoUrls,
 } from "./photo-storage.js";
@@ -266,6 +267,11 @@ export default function App() {
   useSyncedValue(userId, "menstrualLogs", menstrualLogs, canSync);
   const storedPhotosJson = useMemo(() => JSON.stringify(photos.map(photoForStorage)), [photos]);
   const storedPhotos = useMemo(() => JSON.parse(storedPhotosJson), [storedPhotosJson]);
+  // 015 FR-001: Diario y Métricas ven un registro por día, el último guardado.
+  const dayWorkouts = useMemo(() => onePerDay(workouts), [workouts]);
+  const dayWeights = useMemo(() => onePerDay(weights), [weights]);
+  const dayMeasurements = useMemo(() => onePerDay(measurements), [measurements]);
+  const dayWellness = useMemo(() => onePerDay(wellness), [wellness]);
   useSyncedValue(userId, "photos", storedPhotos, canSync);
   useSyncedValue(userId, "goals", goals, canSync);
 
@@ -348,7 +354,7 @@ export default function App() {
           <SaveIndicator userId={userId} />
           {tab === "diario" && (
             <Suspense fallback={<div className="ft-empty">Cargando Diario…</div>}>
-              <DiarioScreen workouts={workouts} nutrition={nutrition} weights={weights} measurements={measurements} wellness={wellness} periods={periods} menstrualLogs={menstrualLogs} goals={goals} setGoals={setGoals} setTab={goTo} openCard={openCard} userEmail={session.user.email} />
+              <DiarioScreen workouts={dayWorkouts} nutrition={nutrition} weights={dayWeights} measurements={dayMeasurements} wellness={dayWellness} periods={periods} menstrualLogs={menstrualLogs} goals={goals} setGoals={setGoals} setTab={goTo} openCard={openCard} userEmail={session.user.email} />
             </Suspense>
           )}
           {tab === "entrenar" && <Train workouts={workouts} setWorkouts={setWorkouts} routines={routines} setRoutines={setRoutines} userId={userId} periods={periods} menstrualLogs={menstrualLogs} wellness={wellness} initialDate={focusDate} />}
@@ -375,7 +381,7 @@ export default function App() {
           )}
           {tab === "dashboard" && (
             <Suspense fallback={<div className="ft-empty">Cargando Dashboard…</div>}>
-              <DashboardScreen workouts={workouts} weights={weights} nutrition={nutrition} measurements={measurements} periods={periods} menstrualLogs={menstrualLogs} wellness={wellness} goals={goals} routines={routines} focusCard={focusCard} onFocused={() => setFocusCard(null)} />
+              <DashboardScreen workouts={dayWorkouts} weights={dayWeights} nutrition={nutrition} measurements={dayMeasurements} periods={periods} menstrualLogs={menstrualLogs} wellness={dayWellness} goals={goals} routines={routines} focusCard={focusCard} onFocused={() => setFocusCard(null)} />
             </Suspense>
           )}
           {/* Las tres puertas viejas —Mas, Perfil y Ajustes— son la misma
