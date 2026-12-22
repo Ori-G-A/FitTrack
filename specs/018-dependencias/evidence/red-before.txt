@@ -1,0 +1,12 @@
+Rojo previo de 018 (commit 04d3683, lockfile de main 33ade92, node --test test/dependency-floor.test.js, 2026-12-22 16:10 UTC)
+
+not ok 1 - 018 FR-001: vite resuelve 6.4.6 o posterior
+not ok 2 - 018 FR-001: undici resuelve 8.12.2 o posterior
+not ok 3 - 018 FR-001: parse5 resuelve 8.1.1 o posterior
+not ok 4 - 018 FR-001: semver 6 resuelve 6.3.2 o posterior
+# tests 4
+# pass 0
+# fail 4
+
+La CI del PR 31 solo corrió sobre el commit de código 80a2ddb (verde: test-and-build y rls-and-sdd-002),
+porque el PR se abrió con los dos commits ya empujados; el rojo se registró en local con la misma prueba.

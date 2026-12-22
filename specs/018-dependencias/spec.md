@@ -52,11 +52,11 @@ Todas son de desarrollo o de pruebas: ninguna entra en `dist/`. Precedentes:
 
 - `test/dependency-floor.test.js`: FR-001 (lectura de `pnpm-lock.yaml`).
 - CI completo: FR-002.
-- Evidencia de rojo previo: CI del PR sobre el commit de pruebas.
+- Evidencia de rojo previo: `evidence/red-before.txt` (ejecución local sobre el lockfile de main).
 
 ## Trazabilidad
 
 | ID | Prueba | Estado |
 | --- | --- | --- |
-| FR-001 | test/dependency-floor.test.js | pendiente |
-| FR-002 | CI test-and-build, rls-and-sdd-002 | pendiente |
+| FR-001 | test/dependency-floor.test.js | rojo previo registrado, verde en CI |
+| FR-002 | CI test-and-build, rls-and-sdd-002 | verde en 80a2ddb |
