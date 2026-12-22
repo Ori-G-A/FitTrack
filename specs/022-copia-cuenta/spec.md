@@ -76,3 +76,10 @@ crear, no se importa ni se borra nada.
   dobles y montaje de Cuenta).
 - Verificaciones de pins: FR-006.
 - Rojo previo en la CI del PR.
+
+## Aclaraciones
+
+- 2026-12-22, implementación (FR-004): la confirmación de borrado vive en
+  Ajustes (escribir ELIMINAR). Si la copia previa falla, el error se propaga y
+  Ajustes muestra «No se pudo guardar la copia antes de borrar; no se borró
+  nada.» en lugar del mensaje genérico, y el botón vuelve a estar disponible.

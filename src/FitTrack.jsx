@@ -16,7 +16,7 @@ import { MUSCLES } from "./training-config.js";
 export { MUSCLES, EXERCISE_PRESETS } from "./training-config.js";
 import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from "react";
 import { withTimeout } from "./async-utils.js";
-import { exportUserData, importUserData, loadUserData } from "./app-data-lifecycle.js";
+import { backupThenDelete, createUserBackup, exportUserData, importUserData, loadUserData } from "./app-data-lifecycle.js";
 import { deleteAppDataForUser } from "./data-operations.js";
 import { supabase } from "./supabase.js";
 import { DEFAULT_GOALS, tracksCycle } from "./app-config.js";
@@ -276,24 +276,28 @@ export default function App() {
   useSyncedValue(userId, "goals", goals, canSync);
 
   const signOut = () => supabase.auth.signOut();
-  const deleteAllData = () => deleteFlow.start();
+  const backupData = { workouts, weights, nutrition, foods, recipes, routines, measurements, wellness, periods, menstrualLogs, photos, goals };
+  const downloadBackup = (backup) => {
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = `fittrack-${todayISO()}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  // 022: copia automática antes de importar y de borrar la cuenta.
+  const autoBackup = () => createUserBackup({ data: backupData, photosForBackup, download: downloadBackup });
+  const deleteAllData = () => backupThenDelete({ backup: autoBackup, startDelete: () => deleteFlow.start() });
 
   const exportData = () => exportUserData({
-    data: { workouts, weights, nutrition, foods, recipes, routines, measurements, wellness, periods, menstrualLogs, photos, goals },
+    data: backupData,
     photosForBackup,
-    download: (backup) => {
-      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = url; a.download = `fittrack-${todayISO()}.json`; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    },
+    download: downloadBackup,
     onError: (error) => alert(error?.message || "No se pudo crear la copia de seguridad"),
   });
   const fileRef = useRef();
   const importData = (event) => importUserData(event, {
     userId, createReader: () => new FileReader(), validateBackup,
     confirm: (message) => window.confirm(message), notify: (message) => alert(message),
-    migrateWorkouts, migrateFoodUnits, hydratePhotos,
+    migrateWorkouts, migrateFoodUnits, hydratePhotos, backup: autoBackup,
     setters: { setWorkouts, setWeights, setNutrition, setFoods, setRecipes, setRoutines,
       setMeasurements, setWellness, setPeriods, setMenstrualLogs, setPhotos, setGoals },
   });

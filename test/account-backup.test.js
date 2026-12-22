@@ -27,12 +27,11 @@ test('022 FR-001 FR-002 la importación descarga la copia antes de aplicar y no 
 test('022 FR-003 FR-004 borrar la cuenta descarga la copia antes y no borra si falla',async()=>{
  assert.equal(typeof lifecycle.backupThenDelete,'function');
  const calls=[];
- await lifecycle.backupThenDelete({backup:async()=>calls.push('backup'),startDelete:()=>calls.push('delete'),notify:m=>calls.push('notify:'+m)});
+ await lifecycle.backupThenDelete({backup:async()=>calls.push('backup'),startDelete:()=>calls.push('delete')});
  assert.deepEqual(calls,['backup','delete']);
  const failed=[];
- await lifecycle.backupThenDelete({backup:async()=>{throw new Error('x');},startDelete:()=>failed.push('delete'),notify:m=>failed.push('notify:'+m)});
- assert.equal(failed.includes('delete'),false,'FR-004: no se borra si la copia falla');
- assert(failed.some(c=>/no se borró nada/.test(c)));
+ await assert.rejects(lifecycle.backupThenDelete({backup:async()=>{throw new Error('x');},startDelete:()=>failed.push('delete')}),e=>e.backupFailed===true&&/no se borró nada/.test(e.message));
+ assert.deepEqual(failed,[],'FR-004: no se borra si la copia falla');
 });
 
 test('022 FR-005 la copia automática usa el mismo contenido que exportar y propaga los fallos',async()=>{

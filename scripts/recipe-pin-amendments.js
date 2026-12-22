@@ -18,7 +18,8 @@ export const recipeBaseSourceHash='d98481bc21caa1ade1675c38fef36c33f0a74ff2ab7a1
 // con el mismo mecanismo; su original de 010 queda archivado.
 // 014 FR-005: el reloj de Entrenar (sesión guiada, pantalla y cronómetro) también.
 // 015 FR-004: un registro por día en Diario y Métricas (FitTrack.jsx y src/day-records.js).
-export const recipeSourceChanged=['src/DiarioScreen.jsx','src/FitTrack.jsx','src/LibraryScreen.jsx','src/SessionScreen.jsx','src/TrainingScreen.jsx','src/nutrition-model.js','src/use-training-timer.js'];
+// 022 FR-006: copia automática (app-data-lifecycle.js, SettingsScreen.jsx).
+export const recipeSourceChanged=['src/DiarioScreen.jsx','src/FitTrack.jsx','src/LibraryScreen.jsx','src/SessionScreen.jsx','src/SettingsScreen.jsx','src/TrainingScreen.jsx','src/app-data-lifecycle.js','src/nutrition-model.js','src/use-training-timer.js'];
 // 012 FR-015: la entrada de recetas (src/recipe-intake.js) se registra con el
 // mismo mecanismo de 011, sin abrir ningún otro archivo de src/.
 export const recipeSourceAdded=['src/day-records.js','src/recipe-book.js','src/recipe-estimate.js','src/recipe-intake.js'];
