@@ -17,7 +17,8 @@ export const recipeBaseSourceHash='d98481bc21caa1ade1675c38fef36c33f0a74ff2ab7a1
 // 013 FR-003: quitar el botón «Registrar» de la cabecera del Diario se registra
 // con el mismo mecanismo; su original de 010 queda archivado.
 // 014 FR-005: el reloj de Entrenar (sesión guiada, pantalla y cronómetro) también.
-export const recipeSourceChanged=['src/DiarioScreen.jsx','src/LibraryScreen.jsx','src/SessionScreen.jsx','src/TrainingScreen.jsx','src/nutrition-model.js','src/use-training-timer.js'];
+// 016 FR-004: Cuerpo (nota del día y sección) también.
+export const recipeSourceChanged=['src/BodyScreen.jsx','src/DiarioScreen.jsx','src/LibraryScreen.jsx','src/SessionScreen.jsx','src/TrainingScreen.jsx','src/nutrition-model.js','src/use-training-timer.js'];
 // 012 FR-015: la entrada de recetas (src/recipe-intake.js) se registra con el
 // mismo mecanismo de 011, sin abrir ningún otro archivo de src/.
 export const recipeSourceAdded=['src/recipe-book.js','src/recipe-estimate.js','src/recipe-intake.js'];

@@ -80,3 +80,7 @@ existir.
   014 se generaliza para que cada enmienda guarde su recibo y su original en la
   carpeta de evidencia de su propia spec y declare su commit base. La enmienda
   PIN-016-001 cambia dos aserciones de `test/body-routing.test.js` citando FR-002.
+- 2026-12-22, implementación (FR-004): la verificación de fuente de 010 exigía
+  que sus tres archivos siguieran idénticos a su versión de 010. Se registra
+  PIN-016-002, encadenada sobre PIN-014-004, para que mida los archivos
+  registrados con su original de 010, igual que el resto de esa verificación.

@@ -23,6 +23,8 @@ export const laterPinTargets=[
  ['PIN-014-007','test/delete-state-trace.test.js','014-reloj-entrenar',['FR-005']],
  // 016 FR-002/FR-004: la sección de Cuerpo que deja de existir pasa a PESO.
  ['PIN-016-001','test/body-routing.test.js','016-cuerpo',['FR-002'],'33ade92'],
+ // 016 FR-004: la verificación de 010 mide sus archivos registrados con su original de 010.
+ ['PIN-016-002','scripts/body-inputs-pin-amendments.js','016-cuerpo',['FR-004'],'33ade92'],
 ].map(([id,file,spec,references,baseCommit=laterBaseCommit])=>({id,file,spec,references,baseCommit}));
 
 export const laterDigest=text=>createHash('sha256').update(String(text).replace(/\r\n/g,'\n')).digest('hex');

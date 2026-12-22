@@ -99,7 +99,7 @@ export function verifyBodyInputSourceTransition(current){
  const before=new Map(inventory.sourceInventory.map(p=>[p.file,p.sha256]));const changed=[],added=[];
  for(const file of files){if(!before.has(file))added.push(file);else if(viewed(file)!==before.get(file))changed.push(file);}
  assert.deepEqual(changed,['src/BodyScreen.jsx','src/body-records.js']);assert.deepEqual(added,['src/body-inputs.js']);assert(inventory.sourceInventory.every(p=>files.includes(p.file)),'fuente original omitida');
- assert.deepEqual(transition.files.map(p=>p.file),[...changed,...added].sort());for(const p of transition.files){assert.equal(p.before,before.get(p.file)||null);assert.equal(p.after,digestFile(p.file));}
+ assert.deepEqual(transition.files.map(p=>p.file),[...changed,...added].sort());for(const p of transition.files){assert.equal(p.before,before.get(p.file)||null);assert.equal(p.after,viewed(p.file));}
  // Reconstruir el original con los dos archivos archivados impide aceptar un
  // inventario reescrito para ocultar cambios de fuente ajenos a 010.
  const historical=createHash('sha256');for(const file of [...before.keys()].sort()){historical.update(file);historical.update(readFileSync(changed.includes(file)?originalFile(file):recipe?.originals.get(file)||file));}assert.equal(historical.digest('hex'),bodyInputOriginalHash);
