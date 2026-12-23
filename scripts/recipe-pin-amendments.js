@@ -20,7 +20,8 @@ export const recipeBaseSourceHash='d98481bc21caa1ade1675c38fef36c33f0a74ff2ab7a1
 // 015 FR-004: un registro por día en Diario y Métricas (FitTrack.jsx y src/day-records.js).
 // 016 FR-004: Cuerpo (nota del día y sección) también.
 // 022 FR-006: copia automática (app-data-lifecycle.js, SettingsScreen.jsx).
-export const recipeSourceChanged=['src/BodyScreen.jsx','src/DiarioScreen.jsx','src/FitTrack.jsx','src/LibraryScreen.jsx','src/SessionScreen.jsx','src/SettingsScreen.jsx','src/TrainingScreen.jsx','src/app-data-lifecycle.js','src/nutrition-model.js','src/use-training-timer.js'];
+// 019: src/data-sync.js (guardado al ocultar y reintento) se registra igual.
+export const recipeSourceChanged=['src/BodyScreen.jsx','src/DiarioScreen.jsx','src/FitTrack.jsx','src/LibraryScreen.jsx','src/SessionScreen.jsx','src/SettingsScreen.jsx','src/TrainingScreen.jsx','src/app-data-lifecycle.js','src/data-sync.js','src/nutrition-model.js','src/use-training-timer.js'];
 // 012 FR-015: la entrada de recetas (src/recipe-intake.js) se registra con el
 // mismo mecanismo de 011, sin abrir ningún otro archivo de src/.
 export const recipeSourceAdded=['src/day-records.js','src/recipe-book.js','src/recipe-estimate.js','src/recipe-intake.js'];

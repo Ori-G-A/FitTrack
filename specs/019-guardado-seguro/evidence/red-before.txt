@@ -1,0 +1,11 @@
+Rojo previo de 019 (CI del PR 33, job test-and-build 157870281339, commit 9de27ba, 2026-12-22 17:25 UTC)
+
+ℹ tests 420 ℹ pass 417 ℹ fail 3
+
+Fallan las pruebas [CHANGE] de FR-001 a FR-003:
+- 019 FR-001: ocultar la página envía de inmediato lo que esperaba sus 600 ms
+- 019 FR-001: cerrar la página (pagehide) envía de inmediato lo pendiente
+- 019 FR-002/FR-003: un fallo se reintenta al volver la conexión o la página, y un guardado posterior lo sustituye
+019 FR-004 pasa antes del cambio porque entonces no había reintentos; protege que el reintento nuevo respete la suspensión.
+
+Verde en el commit de código 6b7f328 (test-and-build y rls-and-sdd-002).
