@@ -75,8 +75,8 @@ ese intento guarda.
 
 | ID | Prueba | Estado |
 | --- | --- | --- |
-| FR-001 | test/save-recovery.test.js | pendiente |
-| FR-002 | test/save-recovery.test.js | pendiente |
-| FR-003 | test/save-recovery.test.js | pendiente |
-| FR-004 | test/save-recovery.test.js | pendiente |
+| FR-001 | test/save-recovery.test.js | rojo previo registrado |
+| FR-002 | test/save-recovery.test.js | rojo previo registrado |
+| FR-003 | test/save-recovery.test.js | rojo previo registrado |
+| FR-004 | test/save-recovery.test.js | verde antes y después |
 | FR-005 | test/data-sync.test.js, test/save-state-asis.test.js, test/data-sync-hooks.test.js | verde antes y después |

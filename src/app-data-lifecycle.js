@@ -40,8 +40,29 @@ export async function exportUserData({ data, photosForBackup, download, onError 
   }
 }
 
+// 022 FR-005: la copia automática es la misma de «Exportar copia ahora», pero
+// propaga el fallo para que importar o borrar no sigan sin copia.
+export async function createUserBackup({ data, photosForBackup, download }) {
+  const backupPhotos = await photosForBackup(data.photos);
+  download({ ...data, photos: backupPhotos });
+}
+
+// 022 FR-003/FR-004: el borrado de 008 solo empieza si la copia salió bien;
+// si no, el error lo muestra la pantalla que pidió borrar.
+export async function backupThenDelete({ backup, startDelete }) {
+  try {
+    await backup();
+  } catch (cause) {
+    const error = new Error('No se pudo guardar la copia antes de borrar; no se borró nada.');
+    error.backupFailed = true;
+    error.cause = cause;
+    throw error;
+  }
+  return startDelete();
+}
+
 export function importUserData(event, { userId, createReader, validateBackup,
-  confirm, notify, migrateWorkouts, migrateFoodUnits, hydratePhotos, setters }) {
+  confirm, notify, migrateWorkouts, migrateFoodUnits, hydratePhotos, setters, backup }) {
   const file = event.target.files?.[0];
   if (!file) return;
   if (file.size > 50 * 1024 * 1024) {
@@ -54,6 +75,15 @@ export function importUserData(event, { userId, createReader, validateBackup,
     try {
       const data = validateBackup(JSON.parse(reader.result));
       if (!confirm('Esta importación reemplazará las colecciones incluidas en la copia. ¿Continuar?')) return;
+      // 022 FR-001/FR-002: copia del estado actual antes de reemplazar nada.
+      if (backup) {
+        try {
+          await backup();
+        } catch (error) {
+          notify('No se pudo guardar la copia antes de importar; no se importó nada.');
+          return;
+        }
+      }
       if (data.workouts) setters.setWorkouts(migrateWorkouts(data.workouts));
       if (data.weights) setters.setWeights(data.weights);
       if (data.nutrition) setters.setNutrition(data.nutrition);
